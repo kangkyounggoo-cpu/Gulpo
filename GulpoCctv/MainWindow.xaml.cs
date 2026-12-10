@@ -21,11 +21,12 @@ public partial class MainWindow : Window
     private bool _isNightMode = false;
 
     // URL dictionary for each camera [1..4]
-    // 1번, 2번: 네이버 날씨 김포시 걸포동 페이지 (https://weather.naver.com/today/02570540)
+    // 1번: 국가교통정보센터 걸포사거리 교통 CCTV 기본 연동
+    // 2번: 네이버 날씨 김포시 걸포동 페이지
     // 3번, 4번: 국가교통정보센터 / 걸포동 주변 교통 CCTV 뷰어
     private readonly Dictionary<int, string> _camUrls = new()
     {
-        [1] = "https://weather.naver.com/today/02570540",
+        [1] = "https://its.go.kr/cctv/cctvs",
         [2] = "https://weather.naver.com/today/02570540",
         [3] = "https://its.go.kr/",
         [4] = "https://its.go.kr/cctv/cctvs"
@@ -42,7 +43,7 @@ public partial class MainWindow : Window
     private record CameraInfo(int Id, string Name, string Road, string LatLon, string Resolution, string Manufacturer);
     private readonly Dictionary<int, CameraInfo> _camInfoMap = new()
     {
-        [1] = new CameraInfo(1, "걸포사거리 (걸포동 날씨 & 기상)", "북변우회로 / 걸포중앙공원로", "37.6291°N, 126.7075°E", "3840 x 2160 (4K UHD)", "Hanwha Vision XNO-C8083R"),
+        [1] = new CameraInfo(1, "걸포사거리 (국가교통정보센터 교통 CCTV)", "북변우회로 / 걸포중앙공원로", "37.6291°N, 126.7075°E", "3840 x 2160 (4K UHD)", "Hanwha Vision XNO-C8083R"),
         [2] = new CameraInfo(2, "걸포북변역 (기상 및 대기환경)", "김포대로 / 북변환승센터", "37.6318°N, 126.7112°E", "1920 x 1080 (1080P FHD)", "Hanwha Vision QNV-C8011R"),
         [3] = new CameraInfo(3, "김포한강로 걸포IC (교통 CCTV)", "김포한강로 램프 교차로", "37.6432°N, 126.7038°E", "3840 x 2160 (4K UHD)", "Hikvision DS-2CD5A46G0"),
         [4] = new CameraInfo(4, "일산대교 남단 (교량·CCTV 뷰어)", "국지도 98호선 일산대교 남단", "37.6521°N, 126.7015°E", "1920 x 1080 (1080P FHD)", "Axis Q1785-LE")

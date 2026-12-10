@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("GulpoCctv")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a5c833ef2c34d427946ac7dfd32fff9dc092de19")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9f8ef229ee4555ee072baf3502668f0c2414282c")]
 [assembly: System.Reflection.AssemblyProductAttribute("GulpoCctv")]
 [assembly: System.Reflection.AssemblyTitleAttribute("GulpoCctv")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

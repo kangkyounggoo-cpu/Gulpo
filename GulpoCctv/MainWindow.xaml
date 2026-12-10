@@ -11,19 +11,19 @@
         WindowStartupLocation="CenterScreen"
         AllowsTransparency="False"
         WindowStyle="SingleBorderWindow"
-        Background="#080C14"
-        Foreground="#E2E8F0"
+        Background="#F1F5F9"
+        Foreground="#1E293B"
         FontFamily="Segoe UI, Malgun Gothic">
 
     <Window.Resources>
-        <!-- Dark Theme Colors & Brushes -->
-        <Color x:Key="BgDarkColor">#080C14</Color>
-        <Color x:Key="PanelBgColor">#0F172A</Color>
-        <Color x:Key="BorderDarkColor">#1E293B</Color>
-        <Color x:Key="AccentCyanColor">#00F0FF</Color>
-        <Color x:Key="LiveGreenColor">#10B981</Color>
-        <Color x:Key="AlertRedColor">#EF4444</Color>
-        <Color x:Key="WarnAmberColor">#F59E0B</Color>
+        <!-- Bright Theme Colors & Brushes -->
+        <Color x:Key="BgDarkColor">#F1F5F9</Color>
+        <Color x:Key="PanelBgColor">#FFFFFF</Color>
+        <Color x:Key="BorderDarkColor">#CBD5E1</Color>
+        <Color x:Key="AccentCyanColor">#0284C7</Color>
+        <Color x:Key="LiveGreenColor">#059669</Color>
+        <Color x:Key="AlertRedColor">#DC2626</Color>
+        <Color x:Key="WarnAmberColor">#D97706</Color>
 
         <SolidColorBrush x:Key="BgDarkBrush" Color="{StaticResource BgDarkColor}"/>
         <SolidColorBrush x:Key="PanelBgBrush" Color="{StaticResource PanelBgColor}"/>
@@ -35,9 +35,9 @@
 
         <!-- Button Style -->
         <Style x:Key="CctvButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="#1E293B"/>
-            <Setter Property="Foreground" Value="#CBD5E1"/>
-            <Setter Property="BorderBrush" Value="#334155"/>
+            <Setter Property="Background" Value="#F8FAFC"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="12,6"/>
             <Setter Property="FontSize" Value="12"/>
@@ -54,12 +54,12 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#334155"/>
-                                <Setter Property="Foreground" Value="#FFFFFF"/>
-                                <Setter Property="BorderBrush" Value="#00F0FF"/>
+                                <Setter Property="Background" Value="#E2E8F0"/>
+                                <Setter Property="Foreground" Value="#0F172A"/>
+                                <Setter Property="BorderBrush" Value="#0284C7"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter Property="Background" Value="#0EA5E9"/>
+                                <Setter Property="Background" Value="#0284C7"/>
                                 <Setter Property="Foreground" Value="#FFFFFF"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -70,9 +70,9 @@
 
         <!-- PTZ Round Button Style -->
         <Style x:Key="PtzButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="#1E293B"/>
-            <Setter Property="Foreground" Value="#00F0FF"/>
-            <Setter Property="BorderBrush" Value="#334155"/>
+            <Setter Property="Background" Value="#F8FAFC"/>
+            <Setter Property="Foreground" Value="#0284C7"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Width" Value="38"/>
             <Setter Property="Height" Value="38"/>
@@ -90,12 +90,12 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#0EA5E9"/>
+                                <Setter Property="Background" Value="#0284C7"/>
                                 <Setter Property="Foreground" Value="#FFFFFF"/>
-                                <Setter Property="BorderBrush" Value="#38BDF8"/>
+                                <Setter Property="BorderBrush" Value="#0284C7"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter Property="Background" Value="#0284C7"/>
+                                <Setter Property="Background" Value="#0369A1"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -104,7 +104,7 @@
         </Style>
     </Window.Resources>
 
-    <Grid Background="#070B12">
+    <Grid Background="#F1F5F9">
         <Grid.RowDefinitions>
             <!-- Header Bar -->
             <RowDefinition Height="64"/>
@@ -117,7 +117,7 @@
         <!-- ============================================================== -->
         <!-- 1. TOP HEADER & NAVIGATION BAR                                 -->
         <!-- ============================================================== -->
-        <Border Grid.Row="0" Background="#0C1322" BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+        <Border Grid.Row="0" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="0,0,0,1">
             <Grid Margin="18,0">
                 <Grid.ColumnDefinitions>
                     <!-- Logo & Title -->
@@ -131,18 +131,18 @@
                 <!-- Left: System Logo & Location Info -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                     <!-- CCTV Camera Radar Icon -->
-                    <Border Width="40" Height="40" CornerRadius="8" Background="#1E293B" BorderBrush="#00F0FF" BorderThickness="1.5" Margin="0,0,14,0">
+                    <Border Width="40" Height="40" CornerRadius="8" Background="#F8FAFC" BorderBrush="#0284C7" BorderThickness="1.5" Margin="0,0,14,0">
                         <Grid>
-                            <Ellipse Width="24" Height="24" Stroke="#00F0FF" StrokeThickness="1.5" Opacity="0.5"/>
-                            <Ellipse Width="12" Height="12" Fill="#00F0FF" Opacity="0.8"/>
-                            <Path Data="M 12 6 L 28 6 L 24 16 L 8 16 Z" Fill="#00F0FF" Opacity="0.3" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                            <Ellipse Width="24" Height="24" Stroke="#0284C7" StrokeThickness="1.5" Opacity="0.5"/>
+                            <Ellipse Width="12" Height="12" Fill="#0284C7" Opacity="0.8"/>
+                            <Path Data="M 12 6 L 28 6 L 24 16 L 8 16 Z" Fill="#0284C7" Opacity="0.3" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                         </Grid>
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="김포시 스마트 교통 관제 센터" FontSize="16" FontWeight="Bold" Foreground="#F8FAFC"/>
-                            <Border Background="#064E3B" CornerRadius="3" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="LIVE" FontSize="10" FontWeight="Bold" Foreground="#34D399"/>
+                            <TextBlock Text="김포시 스마트 교통 관제 센터" FontSize="16" FontWeight="Bold" Foreground="#0F172A"/>
+                            <Border Background="#D1FAE5" CornerRadius="3" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="LIVE" FontSize="10" FontWeight="Bold" Foreground="#059669"/>
                             </Border>
                         </StackPanel>
                         <TextBlock Text="걸포동 집중 모니터링 구역 (WebView2 교통정보 뷰어)" FontSize="11" Foreground="#64748B" Margin="0,2,0,0"/>
@@ -152,19 +152,19 @@
                 <!-- Middle: Status Badges -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="30,0,0,0">
                     <!-- Active Channels Badge -->
-                    <Border Background="#131D31" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="6" Padding="12,5" Margin="0,0,10,0">
+                    <Border Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="12,5" Margin="0,0,10,0">
                         <StackPanel Orientation="Horizontal">
-                            <Ellipse x:Name="LivePulseDot" Width="8" Height="8" Fill="#10B981" Margin="0,0,6,0"/>
-                            <TextBlock Text="웹 브라우저 채널: " FontSize="11" Foreground="#94A3B8"/>
-                            <TextBlock Text="4 / 4 WebView2 활성" FontSize="11" FontWeight="SemiBold" Foreground="#38BDF8"/>
+                            <Ellipse x:Name="LivePulseDot" Width="8" Height="8" Fill="#059669" Margin="0,0,6,0"/>
+                            <TextBlock Text="웹 브라우저 채널: " FontSize="11" Foreground="#475569"/>
+                            <TextBlock Text="4 / 4 WebView2 활성" FontSize="11" FontWeight="SemiBold" Foreground="#0284C7"/>
                         </StackPanel>
                     </Border>
 
                     <!-- Traffic Condition Badge -->
-                    <Border Background="#131D31" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="6" Padding="12,5" Margin="0,0,10,0">
+                    <Border Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="12,5" Margin="0,0,10,0">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="🚦 소통 상태: " FontSize="11" Foreground="#94A3B8"/>
-                            <TextBlock x:Name="TrafficStatusText" Text="국가교통정보센터(its.go.kr) 연동" FontSize="11" FontWeight="SemiBold" Foreground="#10B981"/>
+                            <TextBlock Text="🚦 소통 상태: " FontSize="11" Foreground="#475569"/>
+                            <TextBlock x:Name="TrafficStatusText" Text="국가교통정보센터(its.go.kr) 연동" FontSize="11" FontWeight="SemiBold" Foreground="#059669"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -172,10 +172,10 @@
                 <!-- Right: Quick Tools & Clock -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <!-- Split Mode Selector Buttons -->
-                    <Border Background="#1E293B" CornerRadius="6" Padding="2" Margin="0,0,12,0">
+                    <Border Background="#E2E8F0" CornerRadius="6" Padding="2" Margin="0,0,12,0">
                         <StackPanel Orientation="Horizontal">
                             <Button x:Name="BtnGrid2x2" Content="⊞ 2x2 분할" Style="{StaticResource CctvButtonStyle}" Background="#0284C7" Foreground="#FFFFFF" BorderThickness="0" Padding="10,5" Click="BtnGrid2x2_Click"/>
-                            <Button x:Name="BtnSingleView" Content="▣ 단일 확대" Style="{StaticResource CctvButtonStyle}" Background="Transparent" Foreground="#94A3B8" BorderThickness="0" Padding="10,5" Click="BtnSingleView_Click"/>
+                            <Button x:Name="BtnSingleView" Content="▣ 단일 확대" Style="{StaticResource CctvButtonStyle}" Background="Transparent" Foreground="#475569" BorderThickness="0" Padding="10,5" Click="BtnSingleView_Click"/>
                         </StackPanel>
                     </Border>
 
@@ -183,10 +183,10 @@
                     <Button x:Name="BtnToggleNight" Content="🌙 야간 IR" Style="{StaticResource CctvButtonStyle}" Margin="0,0,14,0" Click="BtnToggleNight_Click"/>
 
                     <!-- Digital Clock -->
-                    <Border Background="#131D31" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="6" Padding="14,6">
+                    <Border Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="14,6">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock x:Name="ClockDateText" Text="2026-12-10 (목)" FontSize="12" Foreground="#94A3B8" Margin="0,0,8,0"/>
-                            <TextBlock x:Name="ClockTimeText" Text="14:30:00" FontSize="13" FontWeight="Bold" Foreground="#00F0FF" FontFamily="Consolas, Segoe UI"/>
+                            <TextBlock x:Name="ClockDateText" Text="2026-12-10 (목)" FontSize="12" Foreground="#475569" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="ClockTimeText" Text="14:30:00" FontSize="13" FontWeight="Bold" Foreground="#0284C7" FontFamily="Consolas, Segoe UI"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -394,18 +394,18 @@
             <!-- ============================================================== -->
             <!-- RIGHT SIDE PANEL: CAMERA CONTROLS & ANALYTICS                  -->
             <!-- ============================================================== -->
-            <Border Grid.Column="1" Background="#0C1322" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="8" Padding="14">
+            <Border Grid.Column="1" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="14">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <!-- Active Camera Info Header -->
-                        <Border Background="#131D31" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,12">
+                        <Border Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,12">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                                     <TextBlock Text="선택 카메라 정보" FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
-                                    <TextBlock x:Name="TxtSelectedCamId" Text="[CAM-01]" FontSize="11" FontWeight="Bold" Foreground="#00F0FF" Margin="6,0,0,0"/>
+                                    <TextBlock x:Name="TxtSelectedCamId" Text="[CAM-01]" FontSize="11" FontWeight="Bold" Foreground="#0284C7" Margin="6,0,0,0"/>
                                 </StackPanel>
-                                <TextBlock x:Name="TxtSelectedCamName" Text="걸포사거리 (걸포중앙공원앞)" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF"/>
-                                <TextBlock x:Name="TxtSelectedCamSub" Text="좌표: 37.6291°N, 126.7075°E (북변우회로)" FontSize="10" Foreground="#94A3B8" Margin="0,2,0,8"/>
+                                <TextBlock x:Name="TxtSelectedCamName" Text="걸포사거리 (걸포중앙공원앞)" FontSize="14" FontWeight="Bold" Foreground="#0F172A"/>
+                                <TextBlock x:Name="TxtSelectedCamSub" Text="좌표: 37.6291°N, 126.7075°E (북변우회로)" FontSize="10" Foreground="#475569" Margin="0,2,0,8"/>
 
                                 <Grid Margin="0,4,0,0">
                                     <Grid.ColumnDefinitions>
@@ -414,27 +414,27 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
                                         <TextBlock Text="뷰어 엔진" FontSize="10" Foreground="#64748B"/>
-                                        <TextBlock Text="WebView2 Chromium" FontSize="11" FontWeight="SemiBold" Foreground="#CBD5E1"/>
+                                        <TextBlock Text="WebView2 Chromium" FontSize="11" FontWeight="SemiBold" Foreground="#334155"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="1">
                                         <TextBlock Text="상태" FontSize="10" Foreground="#64748B"/>
-                                        <TextBlock Text="실시간 스트림 연결" FontSize="11" FontWeight="SemiBold" Foreground="#10B981"/>
+                                        <TextBlock Text="실시간 스트림 연결" FontSize="11" FontWeight="SemiBold" Foreground="#059669"/>
                                     </StackPanel>
                                 </Grid>
                             </StackPanel>
                         </Border>
 
                         <!-- CCTV URL Direct Input Section -->
-                        <Border Background="#131D31" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,14">
+                        <Border Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,14">
                             <StackPanel>
-                                <TextBlock Text="CCTV 웹 뷰어 주소 (URL) 설정" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,6"/>
+                                <TextBlock Text="CCTV 웹 뷰어 주소 (URL) 설정" FontSize="11" FontWeight="Bold" Foreground="#334155" Margin="0,0,0,6"/>
                                 <TextBlock Text="its.go.kr 또는 걸포동 교통 CCTV URL 입력" FontSize="10" Foreground="#64748B" Margin="0,0,0,6"/>
                                 <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBox x:Name="TxtCctvUrl" Text="https://its.go.kr" Background="#1E293B" Foreground="#FFFFFF" BorderBrush="#334155" Padding="6,6" VerticalContentAlignment="Center" FontSize="11"/>
+                                    <TextBox x:Name="TxtCctvUrl" Text="https://its.go.kr" Background="#FFFFFF" Foreground="#0F172A" BorderBrush="#CBD5E1" Padding="6,6" VerticalContentAlignment="Center" FontSize="11"/>
                                     <Button x:Name="BtnLoadUrl" Grid.Column="1" Content="이동" Style="{StaticResource CctvButtonStyle}" Margin="6,0,0,0" Padding="12,6" Click="BtnLoadUrl_Click"/>
                                 </Grid>
                                 <WrapPanel>
@@ -456,38 +456,38 @@
                         </Grid>
 
                         <!-- Real-time Traffic AI Analytics -->
-                        <Border Background="#131D31" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,14">
+                        <Border Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,14">
                             <StackPanel>
-                                <TextBlock Text="실시간 교통 관제 지표" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,8"/>
+                                <TextBlock Text="실시간 교통 관제 지표" FontSize="11" FontWeight="Bold" Foreground="#334155" Margin="0,0,0,8"/>
                                 
                                 <Grid Margin="0,0,0,6">
-                                    <TextBlock Text="관제 대상 구역" FontSize="11" Foreground="#CBD5E1"/>
-                                    <TextBlock Text="김포시 걸포동 일대" FontSize="11" FontWeight="Bold" Foreground="#00F0FF" HorizontalAlignment="Right"/>
+                                    <TextBlock Text="관제 대상 구역" FontSize="11" Foreground="#475569"/>
+                                    <TextBlock Text="김포시 걸포동 일대" FontSize="11" FontWeight="Bold" Foreground="#0284C7" HorizontalAlignment="Right"/>
                                 </Grid>
                                 <Grid Margin="0,0,0,6">
-                                    <TextBlock Text="평균 통행 속도" FontSize="11" Foreground="#CBD5E1"/>
-                                    <TextBlock x:Name="TxtAvgSpeed" Text="51.4 km/h" FontSize="11" FontWeight="Bold" Foreground="#10B981" HorizontalAlignment="Right"/>
+                                    <TextBlock Text="평균 통행 속도" FontSize="11" Foreground="#475569"/>
+                                    <TextBlock x:Name="TxtAvgSpeed" Text="51.4 km/h" FontSize="11" FontWeight="Bold" Foreground="#059669" HorizontalAlignment="Right"/>
                                 </Grid>
                                 <Grid Margin="0,0,0,6">
-                                    <TextBlock Text="웹 스트림 상태" FontSize="11" Foreground="#CBD5E1"/>
-                                    <TextBlock Text="정상 (오류 없음)" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" HorizontalAlignment="Right"/>
+                                    <TextBlock Text="웹 스트림 상태" FontSize="11" Foreground="#475569"/>
+                                    <TextBlock Text="정상 (오류 없음)" FontSize="11" FontWeight="Bold" Foreground="#0284C7" HorizontalAlignment="Right"/>
                                 </Grid>
                                 <Grid>
-                                    <TextBlock Text="돌발 상황 감지" FontSize="11" Foreground="#CBD5E1"/>
-                                    <TextBlock Text="정상 (특이사항 없음)" FontSize="11" FontWeight="Bold" Foreground="#10B981" HorizontalAlignment="Right"/>
+                                    <TextBlock Text="돌발 상황 감지" FontSize="11" Foreground="#475569"/>
+                                    <TextBlock Text="정상 (특이사항 없음)" FontSize="11" FontWeight="Bold" Foreground="#059669" HorizontalAlignment="Right"/>
                                 </Grid>
                             </StackPanel>
                         </Border>
 
                         <!-- Event Logs / Detection Alerts -->
-                        <Border Background="#131D31" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="6" Padding="10">
+                        <Border Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10">
                             <StackPanel>
-                                <TextBlock Text="최근 관제 이벤트 로그" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,6"/>
-                                <ListBox x:Name="EventLogListBox" Background="Transparent" BorderThickness="0" Height="140" Foreground="#94A3B8" FontSize="10" FontFamily="Segoe UI, Malgun Gothic">
+                                <TextBlock Text="최근 관제 이벤트 로그" FontSize="11" FontWeight="Bold" Foreground="#334155" Margin="0,0,0,6"/>
+                                <ListBox x:Name="EventLogListBox" Background="Transparent" BorderThickness="0" Height="140" Foreground="#475569" FontSize="10" FontFamily="Segoe UI, Malgun Gothic">
                                     <ListBox.ItemContainerStyle>
                                         <Style TargetType="ListBoxItem">
                                             <Setter Property="Padding" Value="0,3"/>
-                                            <Setter Property="Foreground" Value="#94A3B8"/>
+                                            <Setter Property="Foreground" Value="#475569"/>
                                             <Setter Property="Template">
                                                 <Setter.Value>
                                                     <ControlTemplate TargetType="ListBoxItem">
@@ -508,7 +508,7 @@
         <!-- ============================================================== -->
         <!-- 3. BOTTOM SYSTEM STATUS BAR                                    -->
         <!-- ============================================================== -->
-        <Border Grid.Row="2" Background="#0C1322" BorderBrush="#1E293B" BorderThickness="0,1,0,0">
+        <Border Grid.Row="2" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="0,1,0,0">
             <Grid Margin="16,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -518,17 +518,17 @@
                 <!-- Left: Hardware / NVR / Network Stats -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="WebView2 엔진: " FontSize="10" Foreground="#64748B"/>
-                    <TextBlock Text="Chromium WebView2 Runtime 정상 구동" FontSize="10" FontWeight="SemiBold" Foreground="#38BDF8" Margin="0,0,16,0"/>
+                    <TextBlock Text="Chromium WebView2 Runtime 정상 구동" FontSize="10" FontWeight="SemiBold" Foreground="#0284C7" Margin="0,0,16,0"/>
 
                     <TextBlock Text="네트워크 연동: " FontSize="10" Foreground="#64748B"/>
-                    <TextBlock Text="국가교통정보센터 (its.go.kr) 접속 중" FontSize="10" FontWeight="SemiBold" Foreground="#10B981" Margin="0,0,16,0"/>
+                    <TextBlock Text="국가교통정보센터 (its.go.kr) 접속 중" FontSize="10" FontWeight="SemiBold" Foreground="#059669" Margin="0,0,16,0"/>
 
                     <TextBlock Text="서버 연동: " FontSize="10" Foreground="#64748B"/>
-                    <TextBlock Text="김포시 스마트도시안전망 연계 정상" FontSize="10" FontWeight="SemiBold" Foreground="#10B981"/>
+                    <TextBlock Text="김포시 스마트도시안전망 연계 정상" FontSize="10" FontWeight="SemiBold" Foreground="#059669"/>
                 </StackPanel>
 
                 <!-- Right: Snapshot Notification Toast -->
-                <TextBlock x:Name="TxtNotification" Grid.Column="1" Text="시스템 정상 작동 중" FontSize="10" Foreground="#00F0FF" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                <TextBlock x:Name="TxtNotification" Grid.Column="1" Text="시스템 정상 작동 중" FontSize="10" Foreground="#0284C7" VerticalAlignment="Center" FontWeight="SemiBold"/>
             </Grid>
         </Border>
     </Grid>
