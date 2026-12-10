@@ -1,0 +1,827 @@
+//바인딩
+
+//JWeb.Layer.WMS.prototype.getURL = getRealTimeTrafficUrl;
+//JWeb.Protocol.WFS.v1_0_0.prototype.read = readWFS;
+//JWeb.Protocol.prototype.read = readWFS;
+
+JWeb.Layer.GMLayer.prototype.getURL = getMnMUrl;
+// JWeb.Tile.Image.prototype.clear = clearFlickerFree;
+JWeb.Map.prototype.isValidZoomLevel = isValidZoomLevel;
+JWeb.Popup.prototype.moveTo = popupMoveTo;
+JWeb.Util.onImageLoadError = onImageLoadError;
+JWeb.Handler.GMPath.prototype.mousedown = distance_mousedown;
+JWeb.Handler.GMPolygon.prototype.mousedown = area_mousedown;
+// JWeb.Handler.GMPolygon.prototype.dblclick = dblclick;
+JWeb.Control.PanZoomBar.prototype.draw = zoomBarDraw;
+JWeb.Control.PanZoomBar.prototype.moveZoomBar = moveZoomBar;
+JWeb.Control.PanZoomBar.prototype._addZoomBar = _addZoomBar;
+JWeb.Control.PanZoomBar.prototype.zoomBarUp = zoomBarUp;
+
+JWeb.Layer.Markers.prototype.removeMarker = removeMarker;
+JWeb.Control.ScaleLine.prototype.update = update;
+JWeb.GMMarker.prototype.moveTo = gmMarkerMoveTo;
+
+JWeb.GMMarker.prototype.initialize = initializeGMMarker;
+JWeb.GMMarker.prototype.draw = drawGMMarker;
+JWeb.GMMarker.prototype.isDrawn = isDrawn;
+
+JWeb.Layer.Markers.prototype.getMarker = function(id) {
+
+	var len = this.markers.length;
+	for (var i = 0; i < len; i++) {
+		if (this.markers[i].id == id)
+			return this.markers[i];
+	}
+
+	return null;
+
+};
+
+var urlPortCnt = 0;
+
+var urlPort = [];
+urlPort[0] = 8900;
+
+function getPort() {
+	urlPortCnt++;
+	return urlPort[parseInt(urlPortCnt % urlPort.length)];
+
+}
+
+function popupMoveTo(px) {
+	if ((px != null) && (this.div != null)) {
+
+		if (this.offset) {
+			px.x += this.offset.w;
+			px.y += this.offset.h;
+		}
+		this.div.style.left = px.x + "px";
+		this.div.style.top = px.y + "px";
+	}
+}
+
+function toggleZoomBtn(level) {
+
+	if (level == 4) {
+		var zoomout = document.getElementById('zoomOutBtn');
+		zoomout.src = './../contents/theme/default/img/btn_minus_g.png';
+		document.getElementById('zoomInBtn').src = '../theme/default/img/btn_plus.png';
+	} else if (level == 7) {
+		var zoomin = document.getElementById('zoomInBtn');
+		zoomin.src = './../contents/theme/default/img/btn_plus_g.png';
+		document.getElementById('zoomOutBtn').src = './../contents/theme/default/img/btn_minus.png';
+		zoomin.removeEventListener("click", mapZoomIn, false);
+	} else {
+		var zoomin = document.getElementById('zoomInBtn');
+		var zoomout = document.getElementById('zoomOutBtn');
+		zoomin.src = './../contents/theme/default/img/btn_plus.png';
+		zoomout.src = './../contents/theme/default/img/btn_minus.png';
+	}
+}
+
+function isValidZoomLevel(zoomLevel) {
+	if (zoomLevel == null || zoomLevel < 1) // || zoomLevel > 8)
+		return false;
+
+	return ((zoomLevel != null) && (zoomLevel >= 0) && (zoomLevel < this.getNumZoomLevels()));
+}
+
+function clearFlickerFree() {
+	if (this.imgDiv) {
+
+		if (JWeb.Tile.Image.useBlankTile) {
+			this.imgDiv.src = JWeb.Util.getImagesLocation() + "blank.gif";
+			alert(this.imgDiv.src);
+
+		}
+	}
+}
+
+function pan2(dx, dy, options) {
+
+	options = JWeb.Util.applyDefaults(options, {
+		dragging : false
+	});
+	// getCenter
+	var centerPx = this.getViewPortPxFromLonLat(this.getCenter());
+
+	// adjust
+	var newCenterPx = centerPx.add(dx, dy);
+
+	// only call setCenter if not dragging or there has been a change
+	if (!options.dragging || !newCenterPx.equals(centerPx)) {
+		var newCenterLonLat = this.getLonLatFromViewPortPx(newCenterPx);
+		this.panTo(newCenterLonLat);
+	}
+}
+
+function getRealTimeTrafficUrl(bounds) {
+	bounds = this.adjustBounds(bounds);
+	this.url = this.tempurl;
+
+	var imageSize = this.getImageSize();
+	var newParams = {
+		'BBOX' : this.encodeBBOX ? bounds.toBBOX() : bounds.toArray(),
+		'WIDTH' : imageSize.w,
+		'HEIGHT' : imageSize.h,
+		'LEVEL' : this.map.zoom + 1,
+		'browser' : g_browser.getBrowser(),
+		'mapType' : 'mando'
+	// 'SCALE' : this.map.getScale()
+	};
+	var requestString = this.getFullRequestString(newParams);
+
+	return requestString;
+
+}
+
+function transformLevel(level) {
+	var lev = 24 - level * 2;
+	if (lev < 10)
+		lev = '0' + lev;
+
+	return lev;
+
+}
+
+function getMnMUrl(bounds) {
+
+	if (this.singleTile) {
+		var url;
+		var center = bounds.getCenterLonLat();
+		var mapSize = this.map.getCurrentSize();
+
+		// set up the call for GETMAPIMAGE or GETDYNAMICMAPOVERLAY with
+		// dynamic map parameters
+		var params = {
+			setdisplaydpi : JWeb.DOTS_PER_INCH,
+			setdisplayheight : mapSize.h * this.ratio,
+			setdisplaywidth : mapSize.w * this.ratio,
+			setviewcenterx : center.lon,
+			setviewcentery : center.lat,
+			setviewscale : this.map.getScale()
+		};
+
+		if (this.useOverlay && !this.useAsyncOverlay) {
+			var getVisParams = {};
+			url = this.getFullRequestString(getVisParams);
+			JWeb.Request.GET({
+				url : url,
+				async : false
+			});
+		}
+		// construct the full URL
+		url = this.getFullRequestString(params);
+	} else {
+		var currentRes = this.map.getResolution();
+		var colidx = Math.floor((bounds.left - this.maxExtent.left)
+				/ currentRes);
+		colidx = Math.round(colidx / this.tileSize.w);
+		var rowidx = Math.floor((bounds.bottom - this.maxExtent.bottom)
+				/ currentRes);
+		rowidx = Math.round(rowidx / this.tileSize.h);
+
+		var lev = transformLevel(this.map.zoom);
+
+		if (this.directurl) {
+
+			var col1 = '';
+			var row1 = '';
+
+			col1 = '' + Math.floor(colidx / 100);
+			if (col1.length == 1)
+				col1 = '0' + col1;
+
+			row1 = '' + Math.floor(rowidx / 100);
+			if (row1.length == 1)
+				row1 = '0' + row1;
+
+			var digits = 4;
+
+			colidx = '' + colidx;
+			rowidx = '' + rowidx;
+
+			var zero = '';
+			if (colidx.length < digits) {
+				for (var i = 0; i < digits - colidx.length; i++)
+					zero += '0';
+			}
+
+			colidx = zero + colidx;
+
+			zero = '';
+			if (rowidx.length < digits) {
+				for (var i = 0; i < digits - rowidx.length; i++)
+					zero += '0';
+			}
+
+			rowidx = zero + rowidx;
+
+			var url = 'LEVEL' + lev + '/' + col1 + row1 + '/' + lev + '_'
+					+ colidx + '_' + rowidx + '.' + this.imageFormat;
+
+			host = this.directurl + '/' + this.rootDirectory + '/';
+			if (this.name == 'linkMap') {
+				var secondDir = jTimer.getRootDirectory();
+
+				if (this.map.zoom > 7) {
+					var linkmapurl = networkCheck.getLinkMapUrl();
+					var t = linkmapurl
+							+ ':8900/GetMap?operation=GETTILEIMAGE&col=' + col1
+							+ '&row=' + row1 + '&tilecol=' + colidx
+							+ '&tilerow=' + rowidx + '&scaleindex='
+							+ (this.map.zoom + 1 + this.startscaleindex)
+							+ '&host=' + linkmapurl + '&rd='
+							+ this.rootDirectory + '&sd=' + secondDir.rootdir;
+					return t;
+
+				}
+				host = this.directurl + '/' + this.rootDirectory
+						+ secondDir.rootdir + '/';
+				return host + url + '?version=' + secondDir.dummy;
+			} else {
+				return host + url + '?version=' + this.mapversion;
+			}
+		}
+
+		if (this.useHttpTile) {
+			url = this.getImageFilePath({
+				tilecol : colidx,
+				tilerow : rowidx,
+				scaleindex : this.resolutions.length - this.map.zoom - 1
+			});
+
+		} else {
+			url = this.getFullRequestString({
+				tilecol : colidx,
+				tilerow : rowidx,
+				scaleindex : this.map.zoom + 1 + this.startscaleindex
+			});
+		}
+	}
+	return url + '&version=' + this.mapversion;
+
+}
+
+function onImageLoadError() {
+	this._attempts = (this._attempts) ? (this._attempts + 1) : 1;
+	if (this._attempts <= JWeb.IMAGE_RELOAD_ATTEMPTS) {
+		var urls = this.urls;
+		if (urls && urls instanceof Array && urls.length > 1) {
+			var src = this.src.toString();
+			var current_url, k;
+			for (k = 0; current_url = urls[k]; k++) {
+				if (src.indexOf(current_url) != -1) {
+					break;
+				}
+			}
+			var guess = Math.floor(urls.length * Math.random());
+			var new_url = urls[guess];
+			k = 0;
+			while (new_url == current_url && k++ < 4) {
+				guess = Math.floor(urls.length * Math.random());
+				new_url = urls[guess];
+			}
+			this.src = src.replace(current_url, new_url);
+		} else {
+			this.src = this.src;
+		}
+	} else {
+		this.src = JWeb.ImgPath + 'blank.gif';
+	}
+	this.style.display = "";
+}
+
+function distance_mousedown(evt) {
+
+	if (this.isRightClick(evt)) {
+		this.endflag = true;
+		// return false;
+	}
+	this.endflag = false;
+	if (this.layer.map) {
+		var di = document.getElementById('distanceInfo');
+		if (di == null) {
+
+			di = document.createElement('div');
+			di.id = 'distanceInfo';
+			di.style.zIndex = 3000;
+			di.style.display = 'none';
+			di.style.position = 'absolute';
+			di.style.whiteSpace = 'nowrap';
+			di.style.border = '2px solid #4267d9';
+			di.style.padding = '3px 3 3 3px';
+			di.style.background = 'white';
+			di.style.opacity = 1;
+
+			di.innerHTML = '거리재기를 종료하시려면<br>더블클릭하세요.';
+			this.layer.map.div.appendChild(di);
+		} else {
+			di.innerHTML = '거리재기를 종료하시려면<br>더블클릭하세요.';
+		}
+
+	}
+
+	if (this.lastDown && this.lastDown.equals(evt.xy)) {
+		return false;
+	}
+	if (this.lastDown == null) {
+		if (this.persist) {
+			this.destroyFeature();
+		}
+		this.createFeature(evt.xy);
+	} else if ((this.lastUp == null) || !this.lastUp.equals(evt.xy)) {
+		this.addPoint(evt.xy);
+	}
+	this.mouseDown = true;
+	this.lastDown = evt.xy;
+	this.drawing = true;
+	return false;
+}
+
+JWeb.mapInit = function() {
+
+	for (var i = 0; i < map.layers.length; i++) {
+		var lay = map.layers[i];
+		if (lay.CLASS_NAME == 'JWeb.Layer.Vector')
+			lay.destroyFeatures();
+		else if (lay.CLASS_NAME == 'JWeb.Layer.Markers'
+				|| lay.CLASS_NAME == 'JWeb.Layer.GMMarkers'
+				|| lay.CLASS_NAME == 'JWeb.Layer.GMTextMarkers')
+			lay.clearMarkers();
+	}
+
+	if (popup)
+		popup.hide();
+
+};
+
+JWeb.mapSave = function() {
+	if (map) {
+
+		var scale = map.getScale();
+		var size = map.getSize();
+		var bounds = map.getExtent();
+		var res = map.getResolution();
+		var level = map.zoom + 1;
+
+		var bLinkMap = false;
+		var lay = getLayer("linkMap");
+		if (lay && lay.visibility == true)
+			bLinkMap = true;
+
+		var scales = map.scales;
+
+		var params = {
+			'bbox' : bounds.toBBOX(),
+			'level' : level,
+			'scale' : scale,
+			'resolution' : res,
+			'width' : size.w,
+			'height' : size.h,
+			'LinkMap' : bLinkMap
+		};
+
+		var Feature = [];
+		for (var i = 0; i < map.layers.length; i++) {
+
+			lay = map.layers[i];
+			if (!lay)
+				continue;
+
+			if (lay.CLASS_NAME != 'JWeb.Layer.Vector'
+					&& lay.CLASS_NAME != 'JWeb.Layer.Markers'
+					&& lay.CLASS_NAME != 'JWeb.Layer.GMMarkers'
+					|| lay.CLASS_NAME == 'JWeb.Layer.GMTextMarkers')
+				continue;
+
+			if (lay.visibility && lay.printable) {
+
+				if (lay.CLASS_NAME == 'JWeb.Layer.Vector') {
+
+					for (var j = 0; j < lay.features.length; j++) {
+
+						var item = {};
+						var feat = lay.features[j];
+
+						item.Geometry = feat.geometry.toString();
+						item.StyleColor = feat.style.strokeColor;
+						item.StrokeWidth = feat.style.strokeWidth;
+						item.StrokeOpacity = feat.style.strokeOpacity;
+
+						Feature.push(item);
+					}
+				} else if (lay.CLASS_NAME == 'JWeb.Layer.Markers') {
+
+					for (var j = 0; j < lay.markers.length; j++) {
+
+						var marker = lay.markers[j];
+						var item = {};
+						var point = new UTISMap.Geometry.Point(marker.lonlat.lon, marker.lonlat.lat);
+						item.Geometry = point.toString();
+						if (lay.CLASS_NAME == 'JWeb.Layer.Markers') {
+							item.ImageUrl = marker.icon.imageDiv.firstChild.src;
+
+							if (networkCheck.getType() == "outer") {
+								item.ImageUrl = item.ImageUrl.replace('www.utic.go.kr',	'192.168.11.16:8080/w/');
+								item.ImageUrl = item.ImageUrl.replace('www.utis.or.kr',	'192.168.11.16:8080/w/');
+								item.ImageUrl = item.ImageUrl.replace('61.108.209.15', '192.168.11.15');
+								item.ImageUrl = item.ImageUrl.replace('61.108.209.16', '192.168.11.16');
+							}
+
+						} else {
+
+							if (marker.div) {
+								item.Text = marker.div.firstChild.innerHTML;
+								item.BackgroundColor = marker.div.firstChild.style.backgroundColor;
+								item.FontColor = marker.div.firstChild.style.color;
+								item.StrokeOpacity = marker.div.style.opacity;
+								item.Gap = 0; // marker.offset.x;
+							}
+						}
+						Feature.push(item);
+					}
+				}
+			}
+		}
+
+		params.Features = {
+			"Feature" : Feature
+		};
+
+		var json = {
+			'PrintMap' : params
+		};
+		var xml = json2xml(json);
+		var xmlData = xml.toString();
+
+		var oForm = document.getElementById("frmMapSave");
+
+		var gisurl = networkCheck.getMapUrl() + '/GetMap';
+		if (oForm == null) {
+			oForm = document.createElement("form");
+			oForm.id = 'frmMapSave';
+			oForm.method = "post";
+			oForm.action = gisurl;
+
+			var oHOperation = document.createElement("input");
+			oHOperation.type = 'hidden';
+			oHOperation.id = 'operation';
+			oHOperation.name = 'operation';
+			oHOperation.value = 'MAPSAVE';
+
+			var oHData = document.createElement("input");
+			oHData.type = 'hidden';
+			oHData.id = 'data';
+			oHData.name = 'data';
+			oHData.value = xmlData;
+
+			oForm.appendChild(oHOperation);
+			oForm.appendChild(oHData);
+			document.body.appendChild(oForm);
+
+		} else {
+			var oHOperation = document.getElementById("operation");
+			oHOperation.value = 'MAPSAVE';
+
+			var oHData = document.getElementById("data");
+			oHData.value = xmlData;
+		}
+		oForm.submit();
+	}
+};
+
+function dblclick(evt) {
+	this.addPoint(evt.xy);
+	var index = this.line.geometry.components.length - 2;
+	this.line.geometry.removeComponent(this.line.geometry.components[index]);
+	this.removePoint();
+	this.finalize();
+	var di = document.getElementById('distanceInfo');
+	if (di)
+		di.style.display = 'none';
+
+	return false;
+};
+
+function area_mousedown(evt) {
+
+	if (this.isRightClick(evt)) {
+		this.endflag = true;
+	}
+	this.endflag = false;
+	if (this.layer.map) {
+		var di = document.getElementById('distanceInfo');
+		if (di == null) {
+
+			di = document.createElement('div');
+			di.id = 'distanceInfo';
+			di.style.zIndex = 10000;
+			di.style.display = 'none';
+			di.style.position = 'absolute';
+			di.style.whiteSpace = 'nowrap';
+			di.style.padding = '3 3 3 3';
+			di.style.border = '2px solid #4267d9';
+			di.style.background = 'white';
+			di.style.opacity = 1;
+
+			di.innerHTML = '면적재기를 종료하시려면 <br>오른쪽마우스를 클릭하세요.';
+			this.layer.map.div.appendChild(di);
+
+		} else {
+			di.innerHTML = '면적재기를 종료하시려면 <br>오른쪽마우스를 클릭하세요.';
+		}
+
+	}
+
+	if (this.lastDown && this.lastDown.equals(evt.xy)) {
+		return false;
+	}
+	if (this.lastDown == null) {
+		if (this.persist) {
+			this.destroyFeature();
+		}
+		this.createFeature(evt.xy);
+	} else if ((this.lastUp == null) || !this.lastUp.equals(evt.xy)) {
+		this.addPoint(evt.xy);
+	}
+	this.mouseDown = true;
+	this.lastDown = evt.xy;
+	this.drawing = true;
+	return false;
+};
+
+function moveZoomBar() {
+	var newTop = ((this.map.getNumZoomLevels()) - this.map.getZoom())
+			* this.zoomStopHeight + this.startTop + 0;
+	this.slider.style.top = newTop + "px";
+
+	var imgLocation = JWeb.Util.getImagesLocation();
+
+	var zoom = this.map.getZoom();
+	imgLocation = imgLocation + "slider" + zoom + ".gif";
+
+	this.slider.firstChild.src = imgLocation;
+
+}
+
+function zoomBarUp(evt) {
+	if (!JWeb.Event.isLeftClick(evt)) {
+		return;
+	}
+	if (this.mouseDragStart) {
+		this.div.style.cursor = "";
+		this.map.events.un({
+			"mouseup" : this.passEventToSlider,
+			"mousemove" : this.passEventToSlider,
+			scope : this
+		});
+		var deltaY = this.zoomStart.y - evt.xy.y;
+		var zoomLevel = this.map.zoom;
+		if (!this.forceFixedZoomLevel && this.map.fractionalZoom) {
+			zoomLevel += deltaY / this.zoomStopHeight;
+			zoomLevel = Math.min(Math.max(zoomLevel, 0), this.map
+					.getNumZoomLevels() - 1);
+		} else {
+			zoomLevel += Math.round(deltaY / this.zoomStopHeight);
+		}
+		if (zoomLevel < 1) {
+			zoomLevel = 1;
+		} else if (zoomLevel > 11) {
+			zoomLevel = 11;
+		}
+
+		this.map.zoomTo(zoomLevel);
+		this.mouseDragStart = null;
+		this.zoomStart = null;
+		JWeb.Event.stop(evt);
+	}
+}
+
+function zoomBarDraw(px) {
+	// initialize our internal div
+	JWeb.Control.prototype.draw.apply(this, arguments);
+
+	px = this.position.clone();
+
+	// place the controls
+	this.buttons = [];
+
+	var sz = new UTISMap.Size(22, 22);
+	var centered = new UTISMap.Pixel(px.x + sz.w / 2, px.y);
+	var wposition = sz.w;
+	px.y = centered.y + sz.h;
+	this._addButton("zoomin", "zoom-plus-mini.png", centered.add(0,
+			sz.h * 3 + 5), sz); 
+	centered = this._addZoomBar(centered.add(0, (sz.h * 4) + 5));// 20110426
+	this._addButton("zoomout", "zoom-minus-mini.png", centered, sz);
+	this.div.style.right = '40px';
+	this.div.style.top = '-40px';
+	this.div.style.left = null;
+	return this.div;
+}
+
+function _addZoomBar(centered) {
+	var imgLocation = JWeb.Util.getImagesLocation();
+
+	var id = this.id + "_" + this.map.id;
+	var zoomsToEnd = this.map.getNumZoomLevels() - this.map.getZoom();
+	var slider = JWeb.Util.createAlphaImageDiv(id, centered.add(-1, zoomsToEnd
+			* this.zoomStopHeight), new UTISMap.Size(22, 9), imgLocation
+			+ "slider.png", "absolute");
+	this.slider = slider;
+
+	this.sliderEvents = new UTISMap.Events(this, slider, null, true, {
+		includeXY : true
+	});
+	this.sliderEvents.on({
+		"mousedown" : this.zoomBarDown,
+		"mousemove" : this.zoomBarDrag,
+		"mouseup" : this.zoomBarUp,
+		// "dblclick": this.doubleClick,
+		"click" : this.doubleClick
+	});
+
+	var sz = new UTISMap.Size();
+	sz.h = this.zoomStopHeight * this.map.getNumZoomLevels();
+	sz.w = this.zoomStopWidth;
+
+	var div = null;
+
+	if (JWeb.Util.alphaHack()) {
+		var id = this.id + "_" + this.map.id;
+		div = JWeb.Util.createAlphaImageDiv(id, centered, new UTISMap.Size(
+				sz.w, this.zoomStopHeight), imgLocation + "zoombar.png",
+				"absolute", null, "crop");
+		div.style.height = sz.h + "px";
+	} else {
+		div = JWeb.Util.createDiv('JWeb_Control_PanZoomBar_Zoombar'
+				+ this.map.id, centered, sz, imgLocation + "zoombar.png");
+	}
+
+	this.zoombarDiv = div;
+
+	this.divEvents = new UTISMap.Events(this, div, null, true, {
+		includeXY : true
+	});
+	this.divEvents.on({
+		"mousedown" : this.divClick,
+		"mousemove" : this.passEventToSlider,
+		"dblclick" : this.doubleClick,
+		"click" : this.doubleClick
+	});
+
+	this.div.appendChild(div);
+
+	this.startTop = parseInt(div.style.top);
+	this.div.appendChild(slider);
+
+	this.map.events.register("zoomend", this, this.moveZoomBar);
+
+	centered = centered.add(0, (this.zoomStopHeight)
+			* this.map.getNumZoomLevels());
+	return centered;
+}
+
+function removeMarker(marker) {
+	if (this.markers && this.markers.length) {
+		JWeb.Util.removeItem(this.markers, marker);
+		marker.erase();
+		marker.destroy(); // 완전 삭제 메모리 누수 보완
+	}
+} 
+
+function update() {
+	var res = this.map.getResolution();
+	if (!res) {
+		return;
+	}
+
+	var curMapUnits = this.map.getUnits();
+	var inches = JWeb.INCHES_PER_UNIT;
+
+	// convert maxWidth to map units
+	var maxSizeData = this.maxWidth * res * inches[curMapUnits];
+	var geodesicRatio = 1;
+	if (this.geodesic === true) {
+		var maxSizeGeodesic = (this.map.getGeodesicPixelSize().w || 0.000001) * this.maxWidth;
+		var maxSizeKilometers = maxSizeData / inches["km"];
+		geodesicRatio = maxSizeGeodesic / maxSizeKilometers;
+		maxSizeData *= geodesicRatio;
+	}
+
+	// decide whether to use large or small scale units
+	var topUnits;
+	// var bottomUnits;
+	if (maxSizeData > 100000) {
+		topUnits = this.topOutUnits;
+		// bottomUnits = this.bottomOutUnits;
+	} else {
+		topUnits = this.topInUnits;
+		// bottomUnits = this.bottomInUnits;
+	}
+
+	// and to map units units
+	var topMax = maxSizeData / inches[topUnits];
+	// var bottomMax = maxSizeData / inches[bottomUnits];
+
+	// now trim this down to useful block length
+	var topRounded = this.getBarLen(topMax);
+	// var bottomRounded = this.getBarLen(bottomMax);
+
+	// and back to display units
+	topMax = topRounded / inches[curMapUnits] * inches[topUnits];
+	// bottomMax = bottomRounded / inches[curMapUnits] * inches[bottomUnits];
+
+	// and to pixel units
+	var topPx = topMax / res / geodesicRatio;
+	// var bottomPx = bottomMax / res / geodesicRatio;
+
+	// now set the pixel widths
+	// and the values inside them
+	/*
+	 * if (this.eBottom.style.visibility == "visible"){ this.eBottom.style.width =
+	 * Math.round(bottomPx) + "px"; this.eBottom.innerHTML = bottomRounded + " " +
+	 * bottomUnits ; }
+	 */
+
+	if (this.eTop.style.visibility == "visible") {
+		this.eTop.style.width = Math.round(topPx) + "px";
+		this.eTop.innerHTML = 0.300 * topRounded + " " + topUnits;
+	}
+
+}
+
+function gmMarkerMoveTo(px) {
+	if ((px != null) && (this.div != null)) {
+
+		if (this.offset) {
+			px.x += this.offset.w;
+			px.y += this.offset.h;
+		}
+
+		this.div.style.left = px.x + "px";
+		this.div.style.top = px.y + "px";
+
+	}
+}
+
+function readWFS(options) {
+	JWeb.Protocol.prototype.read.apply(this, arguments);
+	options = JWeb.Util.extend({}, options);
+	JWeb.Util.applyDefaults(options, this.options || {});
+	var response = new UTISMap.Protocol.Response({
+		requestType : "read"
+	});
+
+	var data = JWeb.Format.XML.prototype.write.apply(this.format, [ this.format
+			.writeNode("wfs:GetFeature", options) ]);
+
+	if (map.zoom < 10) {
+		return;
+	}
+
+	options.params.level = map.zoom + 1;
+
+	response.priv = JWeb.Request.POST({
+		url : options.url,
+		callback : this.createCallback(this.handleRead, response, options),
+		params : options.params,
+		headers : options.headers,
+		data : data
+	});
+
+	return response;
+}
+
+function initializeGMMarker(id, lonlat, text, align) {
+
+	if (id == null) {
+		this.id = JWeb.Util.createUniqueID(this.CLASS_NAME + "_");
+	} else {
+		this.id = id;
+	}
+
+	this.lonlat = lonlat;
+	this.div = JWeb.Util.createDiv(this.id, null, null, null, "absolute", null,	"visible", null);
+	this.contentHTML = text;
+	this.div.innerHTML = text; 
+	this.events = new UTISMap.Events(this, this.div, null);
+}
+
+function drawGMMarker(px) {
+	if (px == null) {
+		if ((this.pixel != null) && (this.map != null)) {
+			px = this.map.getLayerPxFromLonLat(this.lonlat);
+		}
+	}
+
+	this.moveTo(px);
+	return this.div;
+
+}
+
+function isDrawn() {
+
+	return (this.div && this.div.parentNode && (this.div.parentNode.nodeType != 11));
+}

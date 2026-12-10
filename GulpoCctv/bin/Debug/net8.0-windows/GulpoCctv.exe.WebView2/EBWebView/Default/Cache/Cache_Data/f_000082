@@ -1,0 +1,957 @@
+function RotaCCTV() {
+  this.cctvList = [];
+  this.layer;
+  this.minlevel = 5;
+  this.maxlevel = 8;
+  this.setLayer = function(a) {
+    this.layer = a;
+  };
+  this.getCctv = function(c) {
+    var a = this.cctvList.length;
+    for (var b = 0; b < a; b++) {
+      if (this.cctvList[b].CCTVID == c) {
+        return this.cctvList[b];
+      }
+    }
+    return null;
+  };
+  this.displayCCTV = function() {
+    if (!this.layer.visible) {
+      this.layer.setVisibility(false);
+      return;
+    }
+    if (this.cctvList.length == 0) {
+      this.loadCCTV();
+    }
+    if (map.zoom <= this.minlevel) {
+      this.layer.setVisibility(false);
+      return;
+    }
+    this.layer.clearMarkers();
+    var b = this.cctvList.length;
+    var c = map.getExtent();
+    for (var e = 0; e < b; e++) {
+      var d = this.cctvList[e];
+      var a = d.XCOORD;
+      var g = d.YCOORD;
+      var f = Mando.wgs84ToMandoMap(a, g);
+      if (!c.containsLonLat(f)) {
+        continue;
+      }
+      addMarker(f.lon, f.lat, null, IconType.IconCCTV, d.CCTVNAME, d.CCTVID, true, this.layer);
+    }
+    this.layer.setVisibility(true);
+    return;
+  };
+  this.isLoad = function() {
+    if (this.cctvList.length == 0) {
+      return false;
+    } else {
+      return true;
+    }
+  };
+  this.loadCCTV = function() {
+    var a = "./../cctv.htm";
+    a = "./../map/mapcctv.do";
+    var b = this;
+    var param = "";
+    var min_x = $("#min_x").val();
+    var min_y = $("#min_y").val();
+    var max_x = $("#max_x").val();
+    var max_y = $("#max_y").val();
+
+    param += "&MIN_X=" + min_x;
+    param += "&MIN_Y=" + min_y;
+    param += "&MAX_X=" + max_x;
+    param += "&MAX_Y=" + max_y;
+
+    $.ajax({
+      url: a,
+      dataType: "json",
+      data: encodeURI(param),
+      async: false,
+      success: function(c) {
+        try {
+          b.cctvList = c;
+          if (g_main && map.zoom > b.minlevel) {
+            b.displayCCTV();
+            return;
+          }
+          if (b.layer.visible && map.zoom > b.minlevel) {
+            b.displayCCTV();
+          } else {
+            b.hideCCTV();
+          }
+        } catch (e) {
+          alert(e);
+        }
+      }
+    });
+  };
+  this.cctvGoMap = function(x, y) {
+    var c = Mando.wgs84ToMandoMap(x, y);
+    gotoPOI(c.lon, c.lat, 8);
+  };
+  this.gotoMapCCTV = function(b) {
+    var a = this.getCctv(b);
+    if (!a) {
+      return;
+    }
+    var c = Mando.wgs84ToMandoMap(a.XCOORD, a.YCOORD);
+    gotoPOI(c.lon, c.lat, 8);
+  };
+  this.hideCCTV = function() {
+    if (this.layer != null) {
+      this.layer.setVisibility(false);
+    }
+  };
+  this.getCCTVTooltipInfo = function(b) {
+    var a = '<table border="0" cellspacing="0" cellpadding="0"><tr><td width="1" height="1"></td><td bgcolor="#1B4E99"></td><td width="1" height="1"></td></tr><tr><td bgcolor="#1B4E99"></td><td><table width="100%" border="0" cellpadding="0" cellspacing="0"><tr><td bgcolor="#1B4E99"><table width="100%" border="0" cellspacing="0" cellpadding="0"><tr><td height="20"><table width="100%" border="0" cellspacing="0" cellpadding="0"><tr><td style="padding:3px 3px 3px 3px;color:#ffffff;font-weight:bold;font-size:11px;">'
+      + b
+      + '</td></tr></table></td></tr></table></td></tr></table></td><td bgcolor="#1B4E99"></td></tr><tr><td width="1" height="1"></td><td bgcolor="#1B4E99"></td><td width="1" height="1"></td></tr></table>';
+    return a;
+  };
+  this.popupCctvImage = function(c) {
+    var b = this.getCctv(c);
+    if (b.LOCATE == null && b.MOVIE == "Y") {
+      this.popupCctvStream(c);
+      return;
+    }
+    var a = new StreamCctv(b);
+    var d = Mando.wgs84ToMandoMap(a.gDx, a.gDy);
+    cctvPopup.displayPopup(true, new UTISMap.LonLat(d.lon, d.lat), a.getImageHtml(), c);
+    weblog(c, "cctv");
+  };
+  this.popupCctvStream = function(cctvid) {
+    var url = './../map/mapcctvonoff.do?cctvid=' + cctvid;
+    var obj = this;
+    $.getJSON(url, function(data) {
+      if (data.length == 1) {
+        if (data[0] == '0') {
+          var width = 322;
+
+          var height = 239;
+
+          var top = (window.screen.height - height) / 2;
+
+          var left = (window.screen.width - width) / 2;
+
+          var features = 'width=' + width + ',height=' + height + ',top=' + top + ',left=' + left + ',toolbar=no,scrollbars=no,status=no,resizable=no,location=no';
+          var popCctv;
+          popCctv = window.open('/view/map/cctvUgo.jsp', 'UTIC도시교통정보센터', features);
+          popCctv.focus();
+        } else {
+          var streamCctv = new StreamCctv(cctvid);
+          var width = 346;
+          var height = 325;
+
+          if (streamCctv.gKind == "H") { // 대구
+            width = 345;
+          } else if (streamCctv.gKind == "I" && streamCctv.gCh != null) { //부산
+            width = 365;
+            height = 375;
+          } else if (streamCctv.gKind == "M") { //원주
+            width = 345;
+          } else if (streamCctv.gKind == "F") { //전주
+            width = 343;
+          } else if (streamCctv.gKind == "Y") { //창원
+            //width = 375;
+            width = 345;
+          }
+          else if (streamCctv.gKind == "C") {//수원
+            width = 322;
+            height = 270;
+          } else if (streamCctv.gKind == "J") {//울산
+            width = 340;
+            height = 257;
+          } else if (streamCctv.gKind == "T") {//안산
+            width = 380;
+            height = 380;
+          }
+
+          var top = (window.screen.height - height) / 2;
+          var left = (window.screen.width - width) / 2;
+
+          var popCctv;
+
+          var cctvGid;
+          if (streamCctv.gId != null) {
+            cctvGid = streamCctv.gId.replace(/\+/g, "%2B");
+          } else {
+            cctvGid = streamCctv.gId;
+          }
+
+          popCctv = window.open('http://www.utic.go.kr/jsp/map/cctvStream.jsp?cctvid=' + cctvid + '&cctvName=' + encodeURI(encodeURIComponent(streamCctv.gCctvName)) + '&kind=' + streamCctv.gKind + '&cctvip=' + streamCctv.gCctvIp + '&cctvch=' + streamCctv.gCh + '&id=' + cctvGid + '&cctvpasswd=' + streamCctv.gPasswd + '&cctvport=' + streamCctv.gPort, 'PopupCctv', "top=" + top + "px, left=" + left + "px, width=" + width + "px, height=" + height + "px, menubar=no, location=no, toolbar=no, scrollbars=no, status=no, resizable=no");
+          popCctv.focus();
+
+          weblog(cctvid, 'cctv');
+        }
+      } else {
+        var streamCctv = new StreamCctv(cctvid);
+        var width = 346;
+        var height = 325;
+
+        if (streamCctv.gKind == "H") { // 대구
+          width = 345;
+        } else if (streamCctv.gKind == "I" && streamCctv.gCh != null) { //부산
+          width = 365; height = 375;
+        } else if (streamCctv.gKind == "M") { //원주
+          width = 345;
+        } else if (streamCctv.gKind == "F") { //전주
+          width = 343;
+        } else if (streamCctv.gKind == "Y") { //창원
+          width = 345;
+        } else if (streamCctv.gKind == "C") {//수원
+          width = 322;
+          height = 270;
+        } else if (streamCctv.gKind == "J") {//울산
+          width = 340;
+          height = 257;
+        } else if (streamCctv.gKind == "T") {//안산
+          width = 380;
+          height = 380;
+        }
+
+        var top = (window.screen.height - height) / 2;
+        var left = (window.screen.width - width) / 2;
+        var popCctv;
+        var cctvGid;
+        if (streamCctv.gId != null) {
+          cctvGid = streamCctv.gId.replace(/\+/g, "%2B");
+        } else {
+          cctvGid = streamCctv.gId;
+        }
+        popCctv = window.open('http://www.utic.go.kr/jsp/map/cctvStream.jsp?cctvid=' + cctvid + '&cctvName=' + encodeURI(encodeURIComponent(streamCctv.gCctvName)) + '&kind=' + streamCctv.gKind + '&cctvip=' + streamCctv.gCctvIp + '&cctvch=' + streamCctv.gCh + '&id=' + cctvGid + '&cctvpasswd=' + streamCctv.gPasswd + '&cctvport=' + streamCctv.gPort, 'PopupCctv', "top=" + top + "px, left=" + left + "px, width=" + width + "px, height=" + height + "px, menubar=no, location=no, toolbar=no, scrollbars=no, status=no, resizable=no");
+        popCctv.focus();
+        weblog(cctvid, 'cctv');
+      }
+    });
+  };
+  this.popupCctvUgo = function(cctvid) {
+    var width = 322;
+    var height = 239;
+    var top = (window.screen.height - height) / 2;
+    var left = (window.screen.width - width) / 2;
+    var features = 'width=' + width + ',height=' + height + ',top=' + top + ',left=' + left + ',toolbar=no,scrollbars=no,status=no,resizable=no,location=no';
+    window.open('/view/map/cctvUgo.jsp', 'UTIC도시교통정보센터', features);
+    weblog(cctvid, 'cctv');
+  };
+  this.popupLiveVideo = function(e, d) {
+    var b = this.getCctv(e);
+    var c = b.locate;
+    var a = getCctvSteamHTML(c, b.cctvname);
+    displayPopup(true, d, new UTISMap.Size(340, 298), new UTISMap.Size(0, -298 - IconType.IconCCTV.size.h), a);
+  };
+  this.getCctvFileName = function(b) {
+    var c = b;
+    if (c == undefined) {
+      return "";
+    }
+    var a = c.lastIndexOf("/");
+    if (a > -1) {
+      return c.substring(a + 1, c.length);
+    }
+    return "";
+  };
+  this.getRealtimeCctvPath = function(b, c) {
+    var e = networkCheck.getCctvPath();
+    var a = "./../map/mapcctvinfo.do?cctvid=" + b.cctvid;
+    var d = this;
+    $.getJSON(a, function(j) {
+      var k = null;
+      if (j.length == 1) {
+        k = j[0];
+      }
+      var h;
+      if (j.length == 0 || k == null || k.locate == undefined) {
+        h = "/images/map/cctv_no.gif";
+      } else {
+        var g = k.locate;
+        var i = d.getCctvFileName(g);
+        h = e + i;
+      }
+      var f = d.getCctvHTML(b, h, c);
+      cctvPopup.displayPopup(true, c, f);
+    });
+  };
+  this.playCCTV = function() {
+    if (!confirm("해당 컨텐츠는 지속적으로 인터넷 패킷을 사용합니다.\n\n 3G 망에서 시청시 과도한 요금이 부가될 수 있습니다.\n\n동영상을 재생하시겠습니까?")) {
+      return
+    }
+    document.getElementById("mov").play();
+  };
+  this.getCctvSteamHTML = function(c, e) {
+    var d = c.locate;
+    var b = '<video id="mov" width="500" height="224" src="' + d
+      + '" onclick="playCCTV()"/>';
+    var a = '<div class="video shad cctv"><p>'
+      + c.cctvname
+      + "<span><a onclick=\"javascript:cctv.popupCctv2('"
+      + c.cctvid
+      + "',"
+      + e.lon
+      + ","
+      + e.lat
+      + ',\'stop\');" class="pdr"><img src="../../contents/images/map/btn_stop_video.gif" alt="정지영상보기" /></a><a href="javascript:cctvPopup.hidePopup(\''
+      + c.cctvid
+      + '\');"><img src="../../contents/images/map/btn_cctv_clse.gif" alt="닫기" /></a></span></p><div class="cctv_area player">'
+      + b + "</div></div>";
+    return a;
+  };
+  this.getCctvHTML = function(c, b, d) {
+    var a = '<div class="screenshop shad cctv" unselectable="on" style="-webkit-user-select: none;" ><p unselectable="on" style="-webkit-user-select: none;" >'
+      + c.cctvname
+      + "<span><a onclick=\"javascript:cctv.popupLiveVideo('"
+      + c.cctvid
+      + "',"
+      + d.lon
+      + ","
+      + d.lat
+      + ');" class="pdr"><img src="./../contents/images/map/btn_live_video.gif" alt="동영상보기" /></a><a onclick="javascript:cctvPopup.hidePopup(\''
+      + c.cctvid
+      + '\');"><img src="./../contents/images/map/btn_cctv_clse.gif" alt="닫기" /></a></span></p><div class="screenshot_area player"><img src="'
+      + b
+      + '" alt="" width="100%" height="100%" /></div></div>';
+    return a;
+  };
+  this.popupCctv2 = function(b, e, d, a) {
+    var c = Mando.wgs84ToMandoMap(e, d);
+    this.popupCctv(b, new UTISMap.LonLat(c.lon, c.lat), a);
+  };
+  this.popupCctv = function(d, e, c) {
+    var b = this.getCctv(d);
+    var f = null;
+    if (b.type == "02") {
+      f = true;
+    }
+    if (!c && f) {
+      var a = this.getCctvSteamHTML(b, e);
+      cctvPopup.displayPopup(true, e, a);
+    } else {
+      this.getRealtimeCctvPath(b, e);
+      return;
+    }
+  };
+  this.openCctvIPhone = function(a) {
+    var b = document.getElementById("mov");
+    b.src = a;
+  };
+};
+
+//교통안전데이터
+function makeTooltip(obj) {
+  var str = '';
+  var safeTitle = '';
+  var safeTrArr = [];
+
+  if (obj.IMG == "images_06") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/화물차';
+  } else if (obj.IMG == "images_07") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/이륜차(원동기,자전거)';
+  } else if (obj.IMG == "images_08") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/기타';
+  } else if (obj.IMG == "images_09") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/어린이';
+  } else if (obj.IMG == "images_10") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/노인';
+  } else if (obj.IMG == "images_11") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/장애인';
+  } else if (obj.IMG == "images_12") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/기타(유흥밀집-주취자)';
+  } else if (obj.IMG == "images_13") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/중앙선침범';
+  } else if (obj.IMG == "images_14") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/신호위반';
+  } else if (obj.IMG == "images_15") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/안전거리미확보';
+  } else if (obj.IMG == "images_16") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/교차로운행방법위반';
+  } else if (obj.IMG == "images_17") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/과속';
+  } else if (obj.IMG == "images_18") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/기타';
+  } else if (obj.IMG == "images_19") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/합류도로(좌)';
+  } else if (obj.IMG == "images_20") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/합류도로(우)';
+  } else if (obj.IMG == "images_21") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/급커브(굽은도로)';
+  } else if (obj.IMG == "images_22") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/철길건널목';
+  } else if (obj.IMG == "images_23") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/급경사(내리막)';
+  } else if (obj.IMG == "images_24") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/도로폭좁아집';
+  } else if (obj.IMG == "images_25") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/미끄러운도로';
+  } else if (obj.IMG == "images_26") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/추락';
+  } else if (obj.IMG == "images_27") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/낙석도로';
+  } else if (obj.IMG == "images_28") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/침수';
+  } else if (obj.IMG == "images_61") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/적치장소';
+  } else if (obj.IMG == "images_62") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/자전거 위험 도로';
+  } else if (obj.IMG == "images_29") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/기상-비';
+  } else if (obj.IMG == "images_30") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/기상-눈';
+  } else if (obj.IMG == "images_31") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/기타';
+  } else if (obj.IMG == "images_59") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/기상-안개';
+  } else if (obj.IMG == "images_60") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/기상-결빙';
+  } else if (obj.IMG == "images_35") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/신호기';
+  } else if (obj.IMG == "images_36") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/제어기';
+  } else if (obj.IMG == "images_37") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/RSE';
+  } else if (obj.IMG == "images_38") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/CCTV';
+  } else if (obj.IMG == "images_39") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/VMS';
+  } else if (obj.IMG == "images_40") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/과속단속카메라';
+  } else if (obj.IMG == "images_41") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/구간단속카메라';
+  } else if (obj.IMG == "images_42") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/다기능카메라';
+  } else if (obj.IMG == "images_43") {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM + '/주정차위반단속카메라';
+  } else {
+    safeTitle = obj.L_CD_NM + '/' + obj.M_CD_NM;
+  }
+
+  //상세
+  if (obj.type == "TASS") {
+    safeTrArr[0] = "<tr><th>발생일시</th><td>" + obj.OCCUR_YMD + "</td><tr>";
+    safeTrArr[1] = "<tr><th>사고유형</th><td>" + obj.M_CD_NM + "</td><tr>";
+    safeTrArr[2] = "<tr><th>사망자수</th><td>" + obj.DEATH_CNT + "</td><tr>";
+    safeTrArr[3] = "<tr><th>중상자수</th><td>" + obj.SERIOUS_CNT + "</td><tr>";
+    safeTrArr[4] = "<tr><th>경상자수</th><td>" + obj.MINIOR_CNT + "</td><tr>";
+    safeTrArr[5] = "<tr><th>부상신고자수</th><td>" + obj.REPORT_CNT + "</td><tr>";
+    safeTrArr[6] = "<tr><th>공개여부</th><td>" + obj.VIEW_YN + "</td><tr>";
+  } else if (obj.type == "TP1") {
+
+    safeTrArr[0] = "<tr><th>발생일시</th><td>" + obj.OCCUR_YMD + ' ' + obj.OCCUR_H24 + "</td><tr>";
+    safeTrArr[1] = "<tr><th>사고유형</th><td>" + obj.DATA_DESC + "</td><tr>";
+    safeTrArr[2] = "<tr><th>사망자수</th><td>" + obj.DEATH_CNT + "</td><tr>";
+    safeTrArr[3] = "<tr><th>경상자수</th><td>" + obj.MINIOR_CNT + "</td><tr>";
+    safeTrArr[4] = "<tr><th>부상신고자수</th><td>" + obj.REPORT_CNT + "</td><tr>";
+    safeTrArr[5] = "<tr><th>공개여부</th><td>" + obj.VIEW_YN + "</td><tr>";
+
+  } else if (obj.type == "TP2") {
+    var sCd = obj.S_CD
+    var DATA_TYPE = obj.DATA_TYPE;
+    var DATA_DESC = obj.DATA_DESC;
+    var dataType1 = "<tr><th>구분</th><td>경찰 전국상습결빙구간</td><tr>";
+    var dataType3 = "<tr><th>구분</th><td>관계기관 합동 전국상습결빙구간</td><tr>";
+    var dataType4 = "<tr><th>구분</th><td>자치단체 입력 교통안전데이터</td><tr>";
+    var dataType4_20313 = "<tr><th>구분</th><td>자치단체 입력 전국상습결빙구간</td><tr>";
+
+    if (safeTitle.split("/").length >= 2) {
+      if (obj.DATA_DESC !== "") {
+        safeTrArr[0] = "<tr><th>내용</th><td>" + safeTitle.split("/")[2] + "-" + DATA_DESC + "</td><tr>";
+      } else {
+        safeTrArr[0] = "<tr><th>내용</th><td>" + safeTitle.split("/")[2] + "</td><tr>";
+      }
+    } else {
+      safeTrArr[0] = "<tr><th>내용</th><td>" + DATA_DESC + "</td><tr>";
+    }
+
+    if (obj.PTY == "0") {
+      switch(obj.SKY) {
+        case '1':
+          obj.SKY = '맑음';
+        break;
+        case '3':
+          obj.SKY = '구름많음';
+        break;
+        case '4':
+          obj.SKY = '흐림';
+        break;
+      }
+      safeTrArr[1] = "<tr><th>하늘상태</th><td>" + obj.SKY + "</td><tr>";
+      safeTrArr[2] = "<tr><th>현재기온</th><td>" + obj.T1H + "℃</td><tr>";
+      if(sCd == 'SF20313'){
+        if (DATA_TYPE == '4') {
+          safeTrArr[3] = dataType4_20313;
+        } else if (DATA_TYPE == '3') {
+          safeTrArr[3] = dataType3;
+        } else if (DATA_TYPE == '1') {
+          safeTrArr[3] = dataType1;
+        }
+      } else if(DATA_TYPE == '4'){
+        safeTrArr[3] = dataType4;
+      }
+    } else if(obj.PTY && obj.RN1 && obj.T1H){
+      switch(obj.PTY) {
+        case '0':
+          obj.PTY = '없음';
+        break;
+        case '1':
+          obj.PTY = '비';
+        break;
+        case '2':
+          obj.PTY = '비/눈';
+        break;
+        case '3':
+          obj.PTY = '눈';
+        break;
+        case '4':
+          obj.PTY = '소나기';
+        break;
+        case '5':
+          obj.PTY = '빗방울';
+        break;
+        case '6':
+          obj.PTY = '빗방울 / 눈날림';
+        break;
+        case '7':
+          obj.PTY = '눈날림';
+        break;
+      }
+      safeTrArr[1] = "<tr><th>강수형태</th><td>" + obj.PTY + "</td><tr>";
+      safeTrArr[2] = "<tr><th>강수량</th><td>" + obj.RN1 + "</td><tr>";
+      safeTrArr[3] = "<tr><th>현재기온</th><td>" + obj.T1H + "℃</td><tr>";
+      
+      if(sCd == 'SF20313'){
+        if (DATA_TYPE == '4') {
+          safeTrArr[4] = dataType4_20313;
+        } else if (DATA_TYPE == '3') {
+          safeTrArr[4] = dataType3;
+        } else if (DATA_TYPE == '1') {
+          safeTrArr[4] = dataType1;
+        }
+      } else if(DATA_TYPE == '4'){
+        safeTrArr[4] = dataType4;
+      }
+    }else if(DATA_TYPE == '4'){
+      safeTrArr[1] = dataType4;
+    }
+  } else if (obj.type == "TP3") {
+    let govTel = obj.GOV_TEL;
+    let strSuffix = '';
+
+    if ('undefined' !== typeof (govTel) && null != govTel && '' != govTel) {
+      if (govTel.startsWith('02')) {
+        let telStart = '02';
+        let telEnd = govTel.substring(govTel.length - 4);
+        let telMid = govTel.substring(2, govTel.length - 4);
+
+        govTel = telStart + '-' + telMid + '-' + telEnd;
+      } else {
+        let telStart = govTel.substring(0, 3);
+        let telEnd = govTel.substring(govTel.length - 4);
+        let telMid = govTel.substring(3, govTel.length - 4);
+
+        govTel = telStart + '-' + telMid + '-' + telEnd;
+      }
+    }
+
+    if (obj.SPEED_LIMIT != obj.MAX_SPD_ORG) {
+      strSuffix = '(보정속도)';
+    }
+    
+    if ('null' == obj.MAX_SPD_ORG) {
+      obj.MAX_SPD_ORG = '-';
+    }
+
+    safeTrArr[0] = '<tr><th>지정일</th><td>' + obj.START_YMD + ' ' + obj.START_H24 + '</td>';
+    safeTrArr[1] = '<th>변경일</th><td>' + obj.UPDATE_YMD + ' ' + obj.UPDATE_H24 + '</td></tr>';
+    safeTrArr[2] = '<tr><th>제한속도</th><td>' + obj.SPEED_LIMIT + strSuffix + '</td>';
+    //safeTrArr[3] = '<th>지자체 속도</th><td>' + obj.MAX_SPD_ORG + '</td></tr>';
+    safeTrArr[3] = '<th>지자체 속도</th><td>' + "정보 없음" + '</td></tr>';
+    safeTrArr[4] = '<tr><th>시설명</th><td colspan="3">' + obj.DATA_DESC + '</td></tr>';
+    safeTrArr[5] = '<tr><th>담당기관명</th><td colspan="3">' + obj.GOV_NM + '</td></tr>';
+    //safeTrArr[6] = '<tr><th>담당기관<br/>전화번호</th><td>' + govTel + '</td>';
+    safeTrArr[6] = '<tr><th>담당기관<br/>전화번호</th><td>' + "정보 없음" + '</td>';
+    //safeTrArr[7] = '<th>CCTV 개수</th><td>' + obj.CCTV_CNT + '대</td></tr>';
+    safeTrArr[7] = '<th>CCTV 개수</th><td>' + "정보 없음" + '</td></tr>';
+
+  } else if (obj.type == "TP4") {
+
+    safeTrArr[0] = "<tr><th>지정일</th><td>" + obj.START_YMD + ' ' + obj.START_H24 + "</td><tr>";
+    safeTrArr[1] = "<tr><th>변경일</th><td>" + obj.UPDATE_YMD + ' ' + obj.UPDATE_H24 + "</td><tr>";
+    safeTrArr[2] = "<tr><th>해제일</th><td>" + obj.END_YMD + ' ' + obj.END_H24 + "</td><tr>";
+
+  } else if (obj.type == "TP5") {
+
+    safeTrArr[0] = "<tr><th>진출 LINKID</th><tdZ>" + obj.FROM_LINK_ID + "</td><tr>";
+    safeTrArr[1] = "<tr><th>진입 LINKID</th><td>" + obj.TO_LINK_ID + "</td><tr>";
+    safeTrArr[2] = "<tr><th>NODEID</th><td>" + obj.NODE_ID + "</td><tr>";
+    safeTrArr[3] = "<tr><th>제한요일</th><td>" + obj.LIMIT_DAY_TYPE + "</td><tr>";
+    safeTrArr[4] = "<tr><th>제한운영일</th><td>" + obj.LIMIT_TIME_TYPE + "</td><tr>";
+    safeTrArr[5] = "<tr><th>제한시작시각</th><td>" + obj.LIMIT_START_YMD + ' ' + obj.LIMIT_START_H24 + "</td><tr>";
+    safeTrArr[6] = "<tr><th>제한종료시각</th><td>" + obj.LIMIT_END_YMD + ' ' + obj.LIMIT_END_H24 + "</td><tr>";
+    safeTrArr[7] = "<tr><th>제한차종</th><td>" + obj.LIMIT_CAR_TYPE + "</td><tr>";
+    safeTrArr[8] = "<tr><th>POI회전</th><td>" + obj.POI_ROTATE_DEGREE + "</td><tr>";
+
+  } else if (obj.type == "TP6") {
+
+    safeTrArr[0] = "<tr><th>관리번호</th><td>" + obj.MGT_NUMBER + "</td><tr>";
+    safeTrArr[1] = "<tr><th>설치일자</th><td>" + obj.INSTALL_YMD + "</td><tr>";
+    safeTrArr[2] = "<tr><th>구분</th><td>" + obj.SIGNAL_TYPE + "</td><tr>";
+    safeTrArr[3] = "<tr><th>연관제어기</th><td>" + obj.CONTROL_NUMBER + "</td><tr>";
+    safeTrArr[4] = "<tr><th>지정일</th><td>" + obj.START_YMD + ' ' + obj.START_H24 + "</td><tr>";
+    safeTrArr[5] = "<tr><th>변경일</th><td>" + obj.UPDATE_YMD + ' ' + obj.UPDATE_H24 + "</td><tr>";
+    safeTrArr[6] = "<tr><th>해제일</th><td>" + obj.END_YMD + ' ' + obj.END_H24 + "</td><tr>";
+
+  } else if (obj.type == "TP7") {
+    //교통시설-교통정보시설
+    safeTrArr[0] = "<tr><th>관리번호</th><td>" + obj.MGT_NUMBER + "</td><tr>";
+    safeTrArr[1] = "<tr><th>설치일자</th><td>" + obj.INSTALL_YMD + "</td><tr>";
+    safeTrArr[2] = "<tr><th>설치위치</th><td>" + obj.INSTALL_LOC + "</td><tr>";
+    safeTrArr[3] = "<tr><th>지정일</th><td>" + obj.START_YMD + ' ' + obj.START_H24 + "</td><tr>";
+    safeTrArr[4] = "<tr><th>변경일</th><td>" + obj.UPDATE_YMD + ' ' + obj.UPDATE_H24 + "</td><tr>";
+    safeTrArr[5] = "<tr><th>해제일</th><td>" + obj.END_YMD + ' ' + obj.END_H24 + "</td><tr>";
+    safeTrArr[6] = "<tr><th>VMS형식</th><td>" + obj.VMS_TYPE + "</td><tr>";
+    safeTrArr[7] = "<tr><th>공개여부</th><td>" + obj.VIEW_YN + "</td><tr>";
+
+  } else if (obj.type == "TP8") {
+
+    safeTrArr[0] = "<tr><th>제어기번호</th><td>" + obj.CONTROL_NUMBER + "</td><tr>";
+    safeTrArr[1] = "<tr><th>제조사</th><td>" + obj.COMPANY + "</td><tr>";
+    safeTrArr[2] = "<tr><th>기능</th><td>" + obj.CAMERA_FUNC_TYPE + "</td><tr>";
+    safeTrArr[3] = "<tr><th>설치일자</th><td>" + obj.INSTALL_YMD + "</td><tr>";
+    safeTrArr[4] = "<tr><th>정상운용일자</th><td>" + obj.OPER_YMD + "</td><tr>";
+    safeTrArr[5] = "<tr><th>통신방식</th><td>" + obj.NETWORK_TYPE + "</td><tr>";
+    safeTrArr[6] = "<tr><th>통신사명(속도)</th><td>" + obj.NETWORK_DESC + "</td><tr>";
+    safeTrArr[7] = "<tr><th>설치주소</th><td>" + obj.INSTALL_ADDRESS + "</td><tr>";
+    safeTrArr[8] = "<tr><th>지정일</th><td>" + obj.START_YMD + ' ' + obj.START_H24 + "</td><tr>";
+    safeTrArr[9] = "<tr><th>변경일</th><td>" + obj.UPDATE_YMD + ' ' + obj.UPDATE_H24 + "</td><tr>";
+    safeTrArr[10] = "<tr><th>해제일</th><td>" + obj.END_YMD + ' ' + obj.END_H24 + "</td><tr>";
+
+  } else if (obj.type == "TP99") {
+    safeTrArr[0] = "<tr><th>상세내용 </th><td>" + obj.DATA_DESC + "</td><tr>";
+
+  }
+
+  str += "<div class='map_popup_wrap roaddanger active' style='height: 300px; margin:-355px 0 0 -280px;'><div class='map_popup'>";
+  str += "<h3>" + safeTitle + "</h3>";
+  str += "<div class='popup_content_box'><div class='tb_basic'><table>";
+  str += "<caption>" + safeTitle + "</caption>";
+  str += "<colgroup><col style='width:25%'><col style='width:*'></colgroup>";
+  str += "<tbody><tr><th>위치</th>";
+  str += "<td>" + "<p>" + obj.ADDRESS_JIBUN + "</p>" + "</td>";
+  str += "</tr></tbody></table></div>";
+  str += "<h4>관리항목 (상세)</h4>";
+  str += "<div class='tb_basic'><table>";
+  str += "<caption>관리항목 (상세)</caption>";
+  str += "<colgroup><col style='width:25%'><col style='width:*'></colgroup><tbody>";
+  for (var i = 0; i < safeTrArr.length; i++) {
+    str += safeTrArr[i];
+  }
+
+  str += "</tbody></table></div>";
+  str += "<a href='#' onclick='closeSafeOverlay()' class='btn_popup_close'><span>닫기</span></a>";
+  str += "</div></div></div>";
+
+  return str;
+}
+
+function Traffic() {
+  this.getTrafficGrade = function(grade) {
+    if (grade == "01") {
+      return '<strong class="traffic_green">원활</strong>';
+    } else if (grade == "02") {
+      return '<strong class="traffic_yellow">서행</strong>';
+    } else if (grade == "03") {
+      return '<strong class="traffic_red">지체</strong>';
+    } else {
+      return '<strong class="traffic_gray">없음</strong>';
+    }
+  };
+  this.getSpeed = function(speed) {
+    if (speed == 0) {
+      return "";
+    }
+    //return "속도:" + speed + "Km/h"
+    return speed + "Km/h";
+  };
+  this.getRoadLen = function(len) {
+    if (len == 0) {
+      return "";
+    }
+    if (len > 1000) {
+      return (len / 1000).toFixed(2) + "km";
+    } else {
+      return len + "m";
+    }
+  };
+  this.getLinkVertex = function(id, level) {
+    if (!level) {
+      level = map.zoom + 1;
+    }
+    var url = "./../map/getproxy.do";
+    $.post(url, {
+      url: connectUrl,
+      operation: "GetLinkVertex",
+      level: level,
+      linkid: id
+    }, function(data) {
+      if (data == null || data == "") {
+        return;
+      }
+      var lay = getLayer("LinkVector");
+      lay.destroyFeatures();
+      var wktObj = eval("(" + data + ")");
+      var wkt = new UTISMap.Format.WKT();
+      var polyElem = [];
+      for (var i = 0; i < wktObj.length; i++) {
+        var pol = wkt.read(wktObj[i].geometry);
+        polyElem.push(pol.geometry);
+      }
+      var mPoly = new UTISMap.Geometry.MultiPolygon(polyElem);
+      var bound = mPoly.getBounds();
+      bound.left -= bound.getWidth() / 4;
+      bound.right += bound.getWidth() / 4;
+      bound.bottom -= bound.getHeight() / 4;
+      bound.top += bound.getHeight() / 4;
+      map.zoomToExtent(bound);
+      if (map.zoom > 7) {
+        map.zoomTo(7);
+        level = map.zoom + 1;
+      }
+      $.post(url, {
+        url: connectUrl + "/rota",
+        operation: "GetLinkVertex",
+        level: level,
+        linkid: id
+      }, function(data) {
+        if (data == null || data == "") {
+          return;
+        }
+        var wktObj = eval("(" + data + ")");
+        var wkt = new UTISMap.Format.WKT();
+        var polyElem = [];
+        for (var i = 0; i < wktObj.length; i++) {
+          var pol = wkt.read(wktObj[i].geometry);
+          polyElem.push(pol.geometry);
+        }
+        var mPoly = new UTISMap.Geometry.MultiPolygon(polyElem);
+        var polygonFeature = new UTISMap.Feature.Vector(mPoly, null, sketchSymbolizers.Link);
+        var lay = getLayer("LinkVector");
+        lay.addFeatures([polygonFeature]);
+        var center = polygonFeature.geometry.getCentroid();
+        map.setCenter(new UTISMap.LonLat(center.x, center.y));
+      });
+    });
+  };
+  this.clearNode = function() {
+    if (!map) {
+      return;
+    }
+    var lay = getLayer("NodeIcon");
+    if (lay) {
+      lay.clearMarkers();
+    }
+  };
+  this.displayNode = function(nodes, roadrank, viewlevel, mapfix) {
+    var maxX = 0;
+    var maxY = 0;
+
+    var minX = 0;
+    var minY = 0;
+
+
+    var len = nodes.length;
+    var downnode = [];
+    for (var i = 0; i < len; i++) {
+      var node = nodes[i];
+      var x = node.x;
+      var y = node.y;
+
+      if (maxX < x)
+        maxX = x;
+      if (maxY < y)
+        maxY = y;
+
+      if (minX == 0)
+        minX = x;
+      else if (minX > x)
+        minX = x;
+
+      if (minY == 0)
+        minY = y;
+      else if (minY > y)
+        minY = y;
+      addMarker(x, y, null, IconType.IconNode, node.name, null, true);
+      if (node.dir == "1") {
+        downnode.push(node);
+      }
+    }
+    var node = downnode[0];
+    if (!node) {
+      return;
+    }
+    var x = node.x;
+    var y = node.y;
+    addMarker(x, y, null, IconType.IconStartFlag, node.name, null, true);
+
+    node = downnode[downnode.length - 1];
+    x = node.x;
+    y = node.y;
+    addMarker(x, y, null, IconType.IconEndFlag, node.name, null, true);
+
+    var buffer = 3;
+    var sw = new daum.maps.LatLng(maxY, minX),
+      ne = new daum.maps.LatLng(minY, maxX);
+
+    var bound = new daum.maps.LatLngBounds(sw, ne);
+    map.setBounds(bound);
+
+    return;
+  };
+  this.findRouteNode = function(type, lonlat, netwrkRoute) {
+    var wgs84Lonlat = Mando.mandoMapTowgs84(lonlat.lon, lonlat.lat);
+    var url = "./../map/nearestnode.do?lon=" + wgs84Lonlat.lon + "&lat=" + wgs84Lonlat.lat;
+    var obj = this;
+    $.get(url, function(data) {
+      if (data == null || data == "") {
+        return;
+      }
+      var elem = eval("(" + data + ")");
+      if (!elem || elem == "" || elem.length < 1) {
+        return;
+      }
+      var nodename = elem[0].nodename;
+      if (nodename.length > 7) {
+        nodename = nodename.substring(0, 7) + "...";
+      }
+      if (type == "start") {
+        $("#txtStartNode").val(elem[0].nodename);
+        $("#hStartNode").val(elem[0].nodeid);
+        $("#spanStartNode").html(nodename);
+        netwrkRoute.startCoord = wgs84Lonlat;
+        netwrkRoute.startNodeName = elem[0].nodename;
+        $("#imgStartFlag").attr("src", "/contents/images/ico_departure.png");
+      } else if (type == "end") {
+        $("#txtEndNode").val(elem[0].nodename);
+        $("#hEndNode").val(elem[0].nodeid);
+        $("#spanEndNode").html(nodename);
+        netwrkRoute.endCoord = wgs84Lonlat;
+        netwrkRoute.endNodeName = elem[0].nodename;
+        $("#imgEndFlag").attr("src", "/contents/images/ico_arrival.png");
+      } else if (type == "via") {
+        $("#txtViaNode").val(elem[0].nodename);
+        $("#hViaNode").val(elem[0].nodeid);
+        $("#spanViaNode").html(nodename);
+        netwrkRoute.viaCoord = wgs84Lonlat;
+        netwrkRoute.viaNodeName = elem[0].nodename;
+        $("#imgViaFlag").attr("src", "/contents/images/ico_through.png");
+      }
+      if (isReadySearchNetwork()) {
+        searchNetwork();
+      } else {
+        $("#ifrmNetwork").contents().find("#divNetworkList").show();
+        $("#ifrmNetwork").contents().find("#divNetworkResult").hide();
+      }
+    });
+  };
+  this.showRoadInfo = function(area, roadname, viewlevel, linklevel, roadrank, adminlocal, admincity, admincode) {
+    gotoTrafficMenu();
+    var url;
+    if (roadrank == "101" && roadname.indexOf("고속도로") > -1) {
+      area = "";
+      url = "./../traffic/traffichighway.do?roadName="
+        + encodeURIComponent(roadname) + "&area=" + admincode
+        + "&roadrank=" + roadrank;
+    } else if (adminlocal.indexOf("특별시") > -1
+      || adminlocal.indexOf("광역시") > -1
+      || adminlocal.indexOf("자치도") > -1 || admincode == '100'
+      || admincode == '130' || admincode == '150'
+      || admincode == '161' || admincode == '175'
+      || admincode == '183' || admincode == '192'
+      || admincode == '405') {
+      url = "./../traffic/traffic.do?roadName="
+        + encodeURIComponent(roadname) + "&area=" + admincode
+        + "&roadrank=" + roadrank;
+    } else {
+      url = "./../traffic/trafficlocal.do?roadName="
+        + encodeURIComponent(roadname) + "&area=" + admincode
+        + "&roadrank=" + roadrank;
+    }
+    parent.trafficPopup.hidePopup();
+    toggleTrafficSubMenu(1);
+    document.getElementById("ifrmTraffic").src = url;
+  };
+  this.getLinkInfo = function(evt) {
+    var lay = getLayer("linkMap");
+    if (lay.visibility == false) {
+      return
+    }
+    var level = map.zoom + 1;
+    var lonlat = map.getLonLatFromViewPortPx(evt.xy);
+    var url = "./../map/getproxy.do?url=" + connectUrl + "/rota&operation=GetTrafficInfo&level="
+      + level + "&lonlat=" + lonlat.lon + "," + lonlat.lat;
+    if (level > 9) {
+      evt.xy.x += 4;
+      var lonlat2 = map.getLonLatFromViewPortPx(evt.xy);
+      var distance = Math.abs(lonlat.lon - lonlat2.lon);
+      url = "./../map/getproxy.do?url=" + connectUrl + "/rota&operation=GetTrafficInfo&level="
+        + level
+        + "&lonlat="
+        + lonlat.lon
+        + ","
+        + lonlat.lat
+        + "&distance=" + distance;
+    }
+    var obj = this;
+    var elem;
+    $.get(url, function(data) {
+      if (data == null || data == "") {
+        return;
+      }
+      elem = eval("(" + data + ")");
+      if (!elem || elem == "") {
+        return;
+      }
+      if (g_main) {
+        var popupScript = obj.getTrafficPopupScript(elem);
+        trafficPopup.displayPopup(true, new UTISMap.LonLat(lonlat.lon, lonlat.lat), popupScript);
+        return;
+      }
+      var url2 = "./../traffic/trafficRoadFromMap.do?linkid=" + elem.id;
+      $.ajax({
+        url: url2,
+        dataType: "json",
+        async: true,
+        success: function(elem2) {
+          var viewlevel = elem2[0].linklevel;
+          var roadrank = elem2[0].roadrank;
+          var linklevel = elem2[0].linklevel;
+          var adminlocal = elem2[0].adminlocal;
+          var admincity = elem2[0].admincity;
+          var admincode = elem2[0].admincode;
+          var popupScript = obj.getTrafficPopupScript(elem, viewlevel, linklevel, roadrank, adminlocal, admincity, admincode);
+          trafficPopup.displayPopup(true, new UTISMap.LonLat(lonlat.lon, lonlat.lat), popupScript);
+        }
+      });
+    });
+  };
+  this.getTrafficPopupScript = function(elem, viewlevel, linklevel, roadrank, adminlocal, admincity, admincode) {
+    var script = '<div id="tooltip" style="width:281px"><div id="tooltip_header"><h1>';
+    script += elem.roadname;
+    script += '<span style="color:#d21400; margin-left:2px;" >[제한' + elem.maxSpeed + 'Km/h]</span>';
+    script += '</h1></div><div id="tooltip_content"><ul><li style="height:15px;overflow:hidden"><strong class="label hidden">노드명</strong>' + elem.fromnode + '~' + elem.tonode + '</li><li>'
+      + '<strong class="label">구간길이</strong> : ' + this.getRoadLen(elem.len) + ' |'
+      + '<strong class="label hidden">소통정보</strong> ' + this.getTrafficGrade(elem.grade) + ' | '
+      + '<strong class="label">속도</strong> : ' + this.getSpeed(elem.speed)
+      + '</li></ul></div>'
+      + '<div class="tooltip_close"><button type="button" onclick="javascript:trafficPopup.hidePopup()"><img src="/contents/images/btn_tooltip_close.gif" alt="툴팁닫기" /></button></div>'
+      + '<p class="arrow"><img src="/contents/images/arrow_tooltip.png" alt="" /></p></div>';
+    return script;
+  };
+
+  this.getTooltipInfo = function(text) {
+    var html = '<table border="0" cellspacing="0" cellpadding="0"><tr><td width="1" height="1"></td><td bgcolor="#960606"></td><td width="1" height="1"></td></tr><tr><td bgcolor="#960606"></td><td><table width="100%" border="0" cellpadding="0" cellspacing="0"><tr><td bgcolor="#960606"><table width="100%" border="0" cellspacing="0" cellpadding="0"><tr><td height="20"><table width="100%" border="0" cellspacing="0" cellpadding="0"><tr><td style="padding:3px 3px 3px 3px;color:#ffffff;font-weight:bold;font-size:11px;">'
+      + text
+      + '</td></tr></table></td></tr></table></td></tr></table></td><td bgcolor="#960606"></td></tr><tr><td width="1" height="1"></td><td bgcolor="#960606"></td><td width="1" height="1"></td></tr></table>';
+    return html;
+  };
+}

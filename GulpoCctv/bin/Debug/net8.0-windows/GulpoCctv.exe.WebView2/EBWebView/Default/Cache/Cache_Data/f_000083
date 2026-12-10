@@ -1,0 +1,843 @@
+$(function () {
+    boundPoint();
+
+    // https 연결이 아닌 경우 현재위치 버튼 숨김
+    // 운영에서는 적용함
+    // if (window.location.protocol.indexOf('https') == -1) {
+    //     $('#toggleCurrent').hide();
+    // }
+
+    window.onload = function () {
+        setTimeout(function () {
+            drawTrafficMap();
+            mapMoveBound();
+        }, 60000);
+    }
+
+    getPopIdList();
+})
+function pop(){
+    var noticePop = getCookie("noticePop");
+    // var noticePop2 = getCookie("noticePop2");
+
+    if (noticePop !== "true") {
+        var url = "/main/noticePop.do";
+        window.open(url, "pop", "width=640,height=875,left=345,history=no,resizable=yes,status=no,scrollbars=yes,menubar=no");
+    }
+
+    // if (noticePop2 !== "true") {
+    //     var url = "/main/noticePop2.do";
+    //     window.open(url, "pop2", "width=640,height=708,left=790,history=no,resizable=yes,status=no,scrollbars=yes,menubar=no");
+    // }
+}
+
+
+function getPopIdList() {
+    $.ajax({
+        type: "POST"
+        , url: 'getQestIdList.do'
+        , success: function (data) {
+            if (window.location.pathname.startsWith("/main")) {
+                data.qestIdList.map((i, index) => {
+                    if (getCookie(`onlinePop_` + i.QESTNAR_ID) === undefined) {
+                        window.open("/main/onlinePop.do?id=" + i.QESTNAR_ID, "pop" + index, "width=640,height=470,history=no,resizable=yes,status=no,scrollbars=yes,menubar=no");
+                    }
+                });
+            }
+        }
+        , error: function (xhr, status, error) {
+        }
+    });
+}
+
+function showFlashObject(id, width, height, movie, flashvars, style, wmode, bDisplay) {
+    if (wmode == undefined) {
+        wmode = "transparent";
+    }
+    var s = '<object id="' + id + '" classid="clsid:D27CDB6E-AE6D-11CF-96B8-444553540000" codebase="http://download.macromedia.com/pub/shockwave/cabs/flash/swflash.cab#version=10,0,22,87" width="' + width + '" height="' + height + '" style="' + style + '"><param name="wmode" value="' + wmode + '"/><param name="movie" value="' + movie + '"/><param name="menu" value="false"/><param name="quality" value="high"/><param name="allowfullscreen" value="true"/><param name="allowScriptAccess" value="always"/><param name="play" value="true"/><param name="flashvars" value="' + flashvars + '"/><param name="base" value="."><embed base="." swLiveConnect="true" flashvars="' + flashvars + '" src="' + movie + '" quality="high" bgcolor="" width="' + width + '" height="' + height + '" name="' + id + '" align="left" allowScriptAccess="always" type="application/x-shockwave-flash" pluginspage="http://www.macromedia.com/go/getflashplayer" allowfullscreen="true"></embed></object>';
+    if (bDisplay == undefined || bDisplay) {
+        document.write(s);
+    } else {
+        return s;
+    }
+}
+
+function getSubMenuIndex(idx) {
+    left.getSubMenuIndex(idx);
+}
+
+function getSubMenuPageIndex() {
+    return idx;
+}
+
+function getCurrentIndex() {
+    return subIdx;
+}
+
+//메인로고 클릭시
+function onClickTitle() {
+    window.location.href = "./../";
+}
+
+//주, 서브메뉴 클릭시
+function onClickMenu(url) {
+    var current_locate = window.location.href;
+
+    if (current_locate.indexOf('map/map.do') != -1 && url.indexOf('map/map.do') != -1) {
+        var n = url.indexOf('=');
+        showTrafficMenu(url.substr(n + 1, url.length - n));
+    } else {
+        window.location.href = url;
+    }
+}
+
+// 메인 지도 펼치기
+function wideMap() {
+    var d = document.getElementById('contents');
+    if (d.style.width == '' || d.style.width == '575px') {
+        d.style.width = '760px';
+        document.getElementById('leftarea').style.display = 'none';
+        document.getElementById('map_area').style.width = '713px';
+        document.getElementById('aMap').style.width = '713px';
+        document.getElementById('slider_maplist').style.width = '743px';
+        document.getElementById('sw').style.width = '713px';
+        document.getElementById('btn_viewmap').src = './../contents/images/map/btn_viewmap_on.png';
+        map.size.w = 713;
+        map.updateSize();
+    } else {
+        d.style.width = '575px';
+        document.getElementById('leftarea').style.display = 'block';
+        document.getElementById('map_area').style.width = '533px';
+        document.getElementById('aMap').style.width = '533px';
+        document.getElementById('slider_maplist').style.width = '563px';
+        document.getElementById('sw').style.width = '536px';
+        document.getElementById('btn_viewmap').src = './../contents/images/map/btn_viewmap.png';
+        map.size.w = 533;
+        map.updateSize();
+    }
+}
+
+function openLeftArea() {
+    var wWindow = $(window).width();
+    var leftareaW = $('#left_area').width();
+
+    var s = document.getElementById('contents');
+    s.style.marginLeft = '350px';
+    document.getElementById('left_area').style.display = 'block';
+    document.getElementById('btn_viewbig').style.left = '-29px';
+    document.getElementById('btn_viewmap').src = './../contents/images/map/btn_viewmap.gif';
+
+    $('#map_area').width(wWindow - leftareaW);
+    $('#aMap').width(wWindow - leftareaW);
+    map.updateSize();
+    map.size.w = parseFloat(wWindow - leftareaW);
+}
+
+function closeLeftArea() {
+    var wWindow = $(window).width();
+    var leftareaW = 0;
+
+    var s = document.getElementById('contents');
+    s.style.marginLeft = '0';
+    document.getElementById('left_area').style.display = 'none';
+    document.getElementById('btn_viewbig').style.left = '0';
+    document.getElementById('btn_viewmap').src = './../contents/images/map/btn_viewmap_on.png';
+    $('#map_area').width(wWindow);
+    $('#aMap').width(wWindow);
+    map.updateSize();
+    map.size.w = parseFloat(wWindow - leftareaW);
+}
+
+
+// 교통정보 지도 펼치기
+function wideMapSub() {
+
+    var wWindow = $(window).width();
+    var leftareaW = $('#left_area').width();
+    var left = document.getElementById('left_area') == undefined ? document.getElementById('lmn') : document.getElementById('left_area');
+
+    var s = document.getElementById('contents');
+    if (s.style.marginLeft == '' || s.style.marginLeft == '350px') {
+        s.style.marginLeft = '0';
+        left.style.display = 'none';
+        document.getElementById('btn_viewbig').style.left = '0';
+        document.getElementById('btn_viewmap').src = './../contents/images/map/btn_viewmap_on.png';
+        $('#map_area').width(wWindow);
+        $('#mapMenu').width(wWindow);
+        $('#aMap').width(wWindow);
+        map.updateSize();
+        window.mapLeft = 0;
+    } else {
+        s.style.marginLeft = '350px';
+        left.style.display = 'block';
+        document.getElementById('btn_viewbig').style.left = '-29px';
+        document.getElementById('btn_viewmap').src = './../contents/images/map/btn_viewmap.gif';
+
+        $('#map_area').width(wWindow - leftareaW);
+        $('#mapMenu').width(wWindow - leftareaW);
+        $('#aMap').width(wWindow - leftareaW);
+        map.updateSize();
+        window.mapLeft = 350;
+    }
+    map.size.w = wWindow;
+}
+
+function imgOver(imgs) {
+    if (imgs) {
+        imgs.src = imgs.src.replace("off.gif", "on.gif");
+    }
+}
+
+function imgOut(imgs) {
+    if (imgs) {
+        imgs.src = imgs.src.replace("on.gif", "off.gif");
+    }
+}
+
+function imgOverPng(imgs) {
+    if (imgs) {
+        imgs.src = imgs.src.replace("off.png", "on.png");
+    }
+}
+
+function imgOutPng(imgs) {
+    if (imgs) {
+        imgs.src = imgs.src.replace("on.png", "off.png");
+    }
+}
+
+function imgOveMap(imgs) {
+    if (imgs) {
+        imgs.src = imgs.src.replace("_off.gif", "_over.gif");
+    }
+}
+
+function imgOutMap(imgs) {
+    if (imgs) {
+        imgs.src = imgs.src.replace("_over.gif", "_off.gif");
+    }
+}
+
+function setPng24(obj) {
+    obj.width = obj.height = 1;
+    obj.className = obj.className.replace(/\bpng24\b/i, '');
+    obj.style.filter = "progid:DXImageTransform.Microsoft.AlphaImageLoader(src='" + obj.src + "',sizingMethod='image')";
+    obj.src = '';
+    return '';
+}
+
+function clearinput(obj) {
+    obj.style.backgroundImage = 'none';
+}
+
+function MM_showHideLayers() { //v9.0
+    var i, p, v, obj, args = MM_showHideLayers.arguments;
+    var argsSize = args.length;
+    for (i = 0; i < (argsSize - 2); i += 3) {
+        with (document) {
+            if (getElementById && ((obj = getElementById(args[i])) != null)) {
+                v = args[i + 2];
+                if (obj.style) {
+                    obj = obj.style;
+                    v = (v == 'show') ? 'visible' : (v == 'hide') ? 'hidden' : v;
+                }
+                obj.visibility = v;
+            }
+        }
+    }
+}
+
+function flash(fid, fnm, wid, hei, fvs, bgc, wmd) {
+    var flash_tag = "";
+    flash_tag = '<object classid="clsid:d27cdb6e-ae6d-11cf-96b8-444553540000" codebase="http://download.macromedia.com/pub/shockwave/cabs/flash/swflash.cab#version=8,0,0,0" width="' + wid + '" height="' + hei + '" id="' + fid + '" align="middle">';
+    flash_tag += '<param name="allowScriptAccess" value="always" />';
+    flash_tag += '<param name="allowFullScreen" value="false" />';
+    flash_tag += '<param name="movie" value="' + fnm + '" />';
+    flash_tag += '<param name="FlashVars" value="' + fvs + '" />';
+    flash_tag += '<param name="quality" value="high" />';
+    flash_tag += '<param name="bgcolor" value="' + bgc + '" />';
+    flash_tag += '<param name="wmode" value="' + wmd + '" />';
+    flash_tag += '<embed src="' + fnm + '" quality="high" bgcolor="' + bgc + '" FlashVars="' + fvs + '" wmode="' + wmd + '" width="' + wid + '" height="' + hei + '" name="' + fid + '" align="middle" allowScriptAccess="always" allowFullScreen="false" type="application/x-shockwave-flash" pluginspage="http://www.macromedia.com/go/getflashplayer" />';
+    flash_tag += '</object>';
+
+    document.write(flash_tag);
+}
+
+function initTabMenu(tabContainerID) {
+    var tabContainer = document.getElementById(tabContainerID);
+    var tabAnchor = tabContainer.getElementsByTagName("a");
+
+    var tabAnchorSize = tabAnchor.length;
+    for (var i = 0; i < tabAnchorSize; i++) {
+        if (tabAnchor.item(i).className == "tab") {
+            thismenu = tabAnchor.item(i);
+        } else {
+            continue;
+        }
+
+        thismenu.container = tabContainer;
+        thismenu.targetEl = document.getElementById(tabAnchor.item(i).href.split("#")[1]);
+        thismenu.targetEl.style.display = "none";
+        thismenu.imgEl = thismenu.getElementsByTagName("img").item(0);
+        thismenu.onclick = function tabMenuClick() {
+            currentmenu = this.container.current;
+            if (currentmenu == this) {
+                return false;
+            }
+
+            if (currentmenu) {
+                currentmenu.targetEl.style.display = "none";
+                if (currentmenu.imgEl) {
+                    currentmenu.imgEl.src = currentmenu.imgEl.src.replace("_on.gif", ".gif");
+                } else {
+                    currentmenu.className = currentmenu.className.replace(" on", "");
+                }
+            }
+            this.targetEl.style.display = "";
+            if (this.imgEl) {
+                this.imgEl.src = this.imgEl.src.replace(".gif", "_on.gif");
+            } else {
+                this.className += " on";
+            }
+            this.container.current = this;
+
+            return false;
+        };
+
+        if (!thismenu.container.first) {
+            thismenu.container.first = thismenu;
+        }
+    }
+    if (tabContainer.first) {
+        tabContainer.first.onclick();
+    }
+}
+
+function loadPopup(add, wid, hei) {
+    window.open(add, 'Admin', 'width=' + wid + 'px, height=' + hei + 'px ,resizalbe=no, menubar=no, toolbar=no, directories=1, scrollbars=no');
+}
+
+//로딩중 이미지
+function getLoadingHTML(height) {
+    if (height == undefined) {
+        return "<li height='100px' style='text-align:center; line-height:100px;'><img src='/images/pre-loader.gif' /></li>";
+    } else {
+        return "<table><tr height=" + height + "><td style='text-align:center'><img src='/images/pre-loader.gif' /></td></tr></table>";
+    }
+
+}
+
+function initCalendar(tagName, yyyymmdd) {
+    $.datepicker.setDefaults({
+        monthNames: ['년 1월', '년 2월', '년 3월', '년 4월', '년 5월', '년 6월', '년 7월', '년 8월', '년 9월', '년 10월', '년 11월', '년 12월'],
+        dayNamesMin: ['일', '월', '화', '수', '목', '금', '토'],
+        showMonthAfterYear: true,
+        dateFormat: 'yy-mm-dd',
+        showOn: 'both',
+        buttonText: '달력',
+        buttonImage: './../contents/images/common/ico_calendar.gif',
+        buttonImageOnly: false
+    });
+
+    var date = new Date();
+    var mm = date.getMonth() < 9 ? '0' + (date.getMonth() + 1) : date.getMonth() + 1;
+    var dd = date.getDate() < 10 ? '0' + date.getDate() : date.getDate();
+
+    $(document).ready(function () {
+        $(tagName).datepicker({
+            inline: false,
+            defaultDate: new Date(date.getFullYear(), mm - 1, dd),
+            onSelect: function (date) {
+                $(tagName).val(date);
+            }
+        });
+    });
+
+    if (yyyymmdd == undefined) {
+        $(tagName).val(date.getFullYear() + "-" + mm + "-" + dd);
+    } else {
+        $(tagName).val(yyyymmdd.substring(0, 4) + '-' + yyyymmdd.substring(4, 6) + '-' + yyyymmdd.substring(6, 8));
+    }
+}
+
+function initCalendarMinus1(tagName, yyyymmdd) {
+    $.datepicker.setDefaults({
+        monthNames: ['년 1월', '년 2월', '년 3월', '년 4월', '년 5월', '년 6월', '년 7월', '년 8월', '년 9월', '년 10월', '년 11월', '년 12월'],
+        dayNamesMin: ['일', '월', '화', '수', '목', '금', '토'],
+        showMonthAfterYear: true,
+        dateFormat: 'yy-mm-dd',
+        showOn: 'both',
+        buttonText: '달력',
+        buttonImage: './../contents/images/common/ico_calendar.gif',
+        buttonImageOnly: false
+    });
+
+    var date = new Date();
+    var mm = date.getMonth() < 9 ? '0' + (date.getMonth() + 1) : date.getMonth() + 1;
+    var dd = (date.getDate() - 1) < 10 ? '0' + (date.getDate() - 1) : (date.getDate() - 1);
+
+    $(document).ready(function () {
+        $(tagName).datepicker({
+            inline: false,
+            defaultDate: new Date(date.getFullYear(), mm - 1, dd),
+            onSelect: function (date) {
+                $(tagName).val(date);
+            }
+        });
+    });
+
+    if (yyyymmdd == undefined) {
+        $(tagName).val(date.getFullYear() + "-" + mm + "-" + dd);
+    } else {
+        $(tagName).val(yyyymmdd.substring(0, 4) + '-' + yyyymmdd.substring(4, 6) + '-' + yyyymmdd.substring(6, 8));
+    }
+}
+
+function dateCheck(date, bLimit) {
+    if (date == "") {
+        alert("날짜를 입력해주세요.");
+        return false;
+    }
+
+    if (date.match(/^\d+$/ig) == null) {
+        alert("숫자만 입력하세요.");
+        return false;
+    }
+
+    if (date.length != 8) {
+        alert("자릿수가 맞지 않습니다. (yyyymmdd 또는 yyyy-mm-dd 형식으로 입력해주세요)");
+        return false;
+    }
+
+    var m = date.substring(4, 6);
+    if (m < 1 || m > 12) {
+        alert("월이 잘못됐습니다.");
+        return false;
+    }
+
+    var d = date.substring(6, 8);
+    var lastday = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    var y = date.substring(0, 4);
+    if (y % 1000 != 0 && y % 4 == 0) {
+        lastday[1] = 29; //윤달
+    }
+
+    if (d < 1 || d > lastday[m - 1]) {
+        alert("일이 잘못됐습니다.");
+        return false;
+    }
+
+    if (bLimit) {
+        var nowDate = new Date();
+        var setDate = new Date(y, m - 1, parseInt(d) + 1);
+        if (setDate > nowDate) {
+            alert("데이터가 없습니다. 금일 이전으로 조회해 주세요.");
+            return false;
+        }
+    }
+    return true;
+}
+
+//콤마 삽입
+function commify(n) {
+    var reg = /(^[+-]?\d+)(\d{3})/;   // 정규식
+    n += '';                          // 숫자를 문자열로 변환
+
+    while (reg.test(n)) {
+        n = n.replace(reg, '$1' + ',' + '$2');
+    }
+    return n;
+}
+
+/**
+ * 페이지 및 CCTV 뷰 로그 기록
+ * @param menu : 메뉴
+ * @param subtype : page or cctv
+ * @param type : web or mob
+ */
+function weblog(menu, subtype, type) {
+    if (!menu) {
+        return;
+    }
+
+    if (!type) {
+        type = 'web';
+    }
+
+    var url = './../log/sessionlog.do';
+
+    if (subtype && subtype != 'page') {
+        $.get(url, {'type': type, 'subtype': subtype, 'cctvid': menu});
+    } else if (type == 'web') {
+        $.get(url, {'type': type, 'subtype': 'page', 'menu': 'w' + menu});
+    } else if (type == 'mob') {
+        $.get(url, {'type': type, 'subtype': 'page', 'menu': 'm' + menu});
+    } else {
+        return;
+    }
+}
+
+
+function homePopRemove() {
+    setCookie("incidentPop", "false", 1);
+    homePop();
+}
+
+function homePop() {
+    var incidentPop = getCookie("incidentPop");
+
+    if (incidentPop !== "true") {
+        setTimeout(
+            function () {
+                /* 안전데이터 관리시스템(상습단속지점) 표출 체크 했을 경우 */
+                if ('${pointOpenYn}' === 'Y') {
+
+                    setCookie("LayerViewList", "poi99", 365); // 쿠키 저장
+
+                    $("#toggleSafe").addClass("active");
+                    isViewSafeMarker = true;
+                    mapViewRoadSafeList();
+                }
+            },
+            2000);
+
+        var url = "/main/cctvPop.do";
+        window.open(url, 'cctvPop', 'width=640, height=560, location=no, scrollbars=no, realzable=no');
+    }
+}
+
+var toggleFlag = 1;
+
+function mapBarToggle() {
+    if (toggleFlag == 1) {
+        $('.map_area').addClass('map_area_distention');
+        $('.side_area').addClass('side_area_hidden');
+        $('#aMap').width('1084px');
+        $(".map_bar button img").attr("src", "./../contents/images/btn_reduce_bar.gif");
+        toggleFlag = 2;
+    } else {
+        $('.map_area').removeClass('map_area_distention');
+        $('.side_area').removeClass('side_area_hidden');
+        $('#aMap').width('849px');
+        $(".map_bar button img").attr("src", "./../contents/images/btn_distention_bar.gif");
+        toggleFlag = 1;
+    }
+    map.updateSize();
+}
+
+//소통정보 (지역)
+function getTrafficList(code1, code2, auto = false) {
+    if (g_trafficCode1 == code1 && g_trafficCode2 == code2 && !auto) {
+        return;
+    }
+
+    $('#trafficList').html(getLoadingHTML())
+    if (code1 != undefined && code2 != undefined && code1.length == 3 && code2.length == 3) {
+        g_trafficCode1 = code1;
+        g_trafficCode2 = code2;
+    } else {
+        code1 = g_trafficCode1;
+        code2 = g_trafficCode2;
+    }
+    code1 += '0000000';
+    code2 += '0000000';
+
+    var url = './../traffic/trafficRoad.do?main=true&code1=' + code1 + '&code2=' + code2;
+
+    $.get(url, function (data) {
+        var list = eval(data);
+        var strHTML = "";
+        var listSize = (list.length > 2) ? 2 : list.length;
+        if (listSize > 0) {
+            var className;
+            for (var i = 0; i < listSize; i++) {
+                if (list[i].GRADE == '01') {
+                    className = 'ic_greenArrow';
+                } else if (list[i].GRADE == '02') {
+                    className = 'ic_yellowArrow';
+                    ;
+                } else if (list[i].GRADE == '03') {
+                    className = 'ic_redArrow';
+                } else {
+                    className = 'ic_grayArrow';
+                }
+
+                strHTML +=
+                    "<li>" +
+                    "<dl>" +
+                    "<dt class='" + className + "'>" + "</dt>" +
+                    "<dd>" + list[i].FNODE + "→" + list[i].TNODE +
+                    "<strong>" + list[i].FAVGSPEED + " km/h" + "</strong>" +
+                    "</dd>" +
+                    "</dl>" +
+                    "</li>"
+            }
+        } else {
+            strHTML = "<li><dl><dd>소통정보가 없습니다.</dd></dl></li>";
+        }
+        $('#trafficList').html(strHTML);
+    });
+}
+
+//소통정보 (전국)
+function getHighwayList() {
+    if (g_trafficCode1 == '') {
+        return;
+    }
+    g_trafficCode1 = '';
+
+    $('#trafficList').html(getLoadingHTML());
+    var url = './../traffic/trafficRoad.do?main=true';
+
+    $.get(url, function (data) {
+        var list = eval(data);
+        var strHTML = "";
+        var listSize = list.length;
+        if (listSize > 0) {
+            var grade, className;
+            for (var i = 0; i < listSize; i++) {
+                if (list[i].GRADE == '01') {
+                    grade = '원활';
+                    className = 'traffic_green';
+                } else if (list[i].GRADE == '02') {
+                    grade = '서행';
+                    className = 'traffic_yellow';
+                } else if (list[i].GRADE == '03') {
+                    grade = '정체';
+                    className = 'traffic_red';
+                } else {
+                    grade = '정보없음';
+                    className = 'non';
+                }
+                strHTML += "<li>" + list[i].FNODE + "→" + list[i].TNODE + "<br />"
+                    + "<strong><span class='" + className + "'>"
+                    + grade + "</span> " + list[i].FAVGSPEED + " km/h"
+                    + "</strong></li>";
+            }
+        } else {
+            strHTML = "<li>소통정보가 없습니다.</li>";
+        }
+        $('#trafficList').html(strHTML);
+    });
+}
+
+function setMapSlider(area) {
+    if (area == '') {
+        area = '전국';
+    }
+    var mapslider = document.getElementsByName("mapslider");
+    var pno = 0;
+    var mapsliderSize = mapslider.length;
+
+    for (var i = 0; i < mapsliderSize; i++) {
+        if (mapslider[i].src.indexOf("_on.gif") != -1) {
+            mapslider[i].src = mapslider[i].src.replace("_on.gif", "_off.gif");
+        }
+        if (mapslider[i].id == area) {
+            pno = parseInt(i / 10);
+        }
+    }
+    document.getElementById(area).src = document.getElementById(area).src.replace("_off.gif", "_on.gif");
+    var ul = jQuery("ul:eq(0)", $("#slider_maplist"));
+    var li = ul.children();
+    var next = jQuery(".next > button", $("#slider_maplist"));
+    var back = jQuery(".back > button", $("#slider_maplist"));
+    var liWidth = jQuery(li[0]).width();
+    offsetLeft = -(liWidth * 10 * pno);
+
+    ul.animate({left: offsetLeft}
+        , "normal"
+        , function () {
+            if (parseInt(ul.css("left")) + ul.width() <= liWidth * 10) {
+                next.css("display", "none");
+            } else {
+                next.css("display", "block");
+            }
+
+            if (parseInt(ul.css("left")) == 0) {
+                back.css("display", "none");
+            } else {
+                back.css("display", "block");
+            }
+        });
+}
+
+function incidentLocation(x, y, incidentId, incidentTypeCd) {
+    if (!isViewIncMarker) {
+        alert("홈페이지의 지도화면에서 돌발정보를 B등급으로 활성화 해주세요.");
+        return;
+    }
+    gotoMapIncident(incidentId, incidentTypeCd, x, y);
+}
+
+/*교통안전데이터*/
+var areaTop = '';
+
+function getSafeList(area) {
+    areaTop = areaChange(area);
+    var url = '/tsdms/safeList.do';
+    $.ajax({
+        type: "POST"
+        , url: url
+        , data: {area: area}
+        , dataType: 'json'
+        , success: function (data) {
+            var dataSize = data.length;
+            var barGraph = "";
+            for (var i = 0; i < dataSize; i++) {
+                if (i == 0) {
+                    barGraph = "[" + data[i].NUM;
+                } else {
+                    barGraph += ", " + data[i].NUM;
+                }
+                if (i == dataSize - 1) {
+                    barGraph += "]";
+                }
+            }
+            resultGraph(barGraph);
+        }
+        , error: function (xhr, status, error) {
+        }
+    });
+}
+
+//그래프
+function resultGraph(barGraph) {
+    $('#plotGraph').empty();
+    $.jqplot('plotGraph', [eval(barGraph)], {
+        seriesColors: ['#FFEBDB', '#92278F', '#1E63C0', '#89D752', '#FEE300', '#EB9C47', '#EE5646'],
+        seriesDefaults: {
+            renderer: $.jqplot.BarRenderer,
+            pointLabels: {show: true, location: 'e', edgeTolerance: -15},
+            shadowAngle: 135,
+            rendererOptions: {
+                varyBarColor: true,
+                barDirection: 'horizontal'
+            }
+        },
+        axes: {
+            yaxis: {
+                renderer: $.jqplot.CategoryAxisRenderer,
+                ticks: ['', '', '', '', '', '', ''] //y축 숫자 지우기
+            }
+        }
+    });
+}
+
+// 공지사항
+//bbs.query.xml selectMainNoticeChk
+function getNoticeList() {
+    var url = '/bbs/mainNotice_chk.do';
+    $.get(url, function (data) {
+        var list = eval(data);
+        var strHTML = "";
+        var listSize = list.length;
+        if (listSize > 0) {
+            var title;
+            for (var i = 0; i < listSize; i++) {
+                title = list[i].ARTICLETITLE;
+                //공지사항 가장 상단의 최신글은 표시 방법이 다르다
+                if (i === 0) {
+                    strHTML += "<dt style='width: 98%'><a href='/center/newNoticeRead.do?id=" + list[i].ARTICLEID + "&pg=1'>" + title + "</a></dt>";
+                    strHTML += "<dd style='word-wrap:break-word'>" + list[i].ARTICLECONTENT.toString() + "</dd>";
+                    strHTML += "<dd class='date'>" + list[i].WRITEDATE.substring(0, 4) + "<strong>" + list[i].WRITEDATE.substring(5) + "</strong></dd>";
+                    $('#notice1_1').html(strHTML);
+                    strHTML = "";
+                } else {
+                    strHTML += "<li><a href='/center/newNoticeRead.do?id=" + list[i].ARTICLEID + "&pg=1'>" + title;
+                    strHTML += "<span class='date'>" + list[i].WRITEDATE + "</a></span></li>";
+                }
+
+                // 공지사항 new 이미지 표시 1일
+                if (i == 0) {
+                    var newly = list[i].WRITEDATE;
+                    var strArray = newly.split('-');
+                    var strHTML = "";
+                    var date = new Date();
+                    var year = strArray[0];
+                    var month = strArray[1];
+                    var day = strArray[2];
+                    var today = new Date()
+                    date.setFullYear(year, month - 1, day);
+                    date.setDate(date.getDate() + 1);
+                    // 데이터 제공
+                    if (today.getTime() < date.getTime()) {
+                        var str = "url('../images/renewal/main/ic_new.png') center center no-repeat";
+                        $('<style>.box_cont dl.main_notice.new dt:after {position: absolute; right: 0; top: 2px; width: 14px; height: 14px; content: ""; background:' + str + ' }</style>').appendTo('.notice_box');
+                    }
+                } // new 표출  if end
+            }
+            $('#notice1_2').html(strHTML);
+        } else {
+            strHTML = "<li>공지사항이 없습니다.</li>";
+        }
+    });
+
+    function newMark() {
+    }
+}
+
+var radio = false;
+
+function onAirPlay() {
+    radio = true;
+    try {
+        document.getElementById("bgsound").play();
+    } catch (err) {
+    }
+    var img_play = document.getElementById("img_play");
+    var img_stop = document.getElementById("img_stop");
+    img_play.src = img_play.src.replace("off.gif", "on.gif");
+    img_stop.src = img_stop.src.replace("on.gif", "off.gif");
+}
+
+function onAirStop() {
+    radio = false;
+    try {
+        document.getElementById("bgsound").stop();
+    } catch (err) {
+    }
+    var img_play = document.getElementById("img_play");
+    var img_stop = document.getElementById("img_stop");
+    img_play.src = img_play.src.replace("on.gif", "off.gif");
+    img_stop.src = img_stop.src.replace("off.gif", "on.gif");
+}
+
+function onAirChange(area) {
+    onAirStop();
+    document.getElementById("bgsound").Filename = "mms://210.96.79.102/" + area;
+    setTimeout(onAirPlay(), 5000);
+}
+
+function onAirChangeArea(area) {
+    if (radio == true) {
+        onAirChange(area);
+    }
+}
+
+/*교통정보 더보기 */
+function areaChange(area) {
+    var returnResult = "";
+    var result = area.trim();
+    var resultSize = result.length;
+    if (resultSize <= 5) {
+        if (result == '서울') {
+            returnResult = '서울특별시';
+        } else {
+            returnResult = result;
+        }
+    } else {
+        if (result == '제주특별자치') {
+            returnResult = '제주특별자치도';
+        } else {
+            var temp = result.split(' ');
+            returnResult = temp[0];
+        }
+    }
+    return returnResult;
+}
+
+function dangerPageMove() {
+    var url = "/map/map.do?menu=danger&areaTop=" + encodeURIComponent(areaTop);
+    location.href = url;
+}

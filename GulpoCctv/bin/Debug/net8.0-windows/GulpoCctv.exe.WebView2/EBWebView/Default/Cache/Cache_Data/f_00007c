@@ -1,0 +1,813 @@
+/**
+ * JWeb Util Javascript Function
+ */
+
+function CircleNumber() {
+	this.getCircleNumberHTML = function(num) {
+		return '<p class="numb" style="position:absolute; left:200px; top:440px;"><a href="#">'
+				+ num + '</a></p>';
+	};
+}
+
+function JPopup(num, draggable) {
+	this.popup = null;
+	this.width;
+	this.height;
+	this.sid;
+	this.id;
+
+	this.num = null;
+	this.draggable = false;
+
+	if (num) {
+		this.num = num;
+		this.popup = [];
+	}
+	if (draggable)
+		this.draggable = draggable;
+
+	this.destroy = function() {
+		if (this.num) {
+			for (var i = 0; i < this.popup.length; i++)
+				this.popup[i].destroy();
+		} else {
+			if (this.popup != null) {
+				this.popup.destroy();
+			}
+		}
+	};
+
+	this.init = function(map, width, height, offset) {
+		if (this.num) {
+
+			var popup = new JWeb.Popup("popupLayer" + this.popup.length,
+					new UTISMap.LonLat(0, 0), new UTISMap.Size(width, height),
+					"", false);
+			popup.panMapIfOutOfView = true;
+			popup.autoSize = false;
+			popup.hide();
+			this.width = width;
+			this.height = height;
+			popup.offset = offset;
+
+			if (this.popup.length < num) {
+				this.popup.push(popup);
+				map.addPopup(popup);
+			}
+
+		} else {
+			this.popup = new JWeb.Popup("popupLayer", new UTISMap.LonLat(0, 0),	new UTISMap.Size(width, height), "", false); 
+			this.popup.panMapIfOutOfView = true;
+			this.popup.autoSize = false;
+			this.popup.hide();
+			this.width = width;
+			this.height = height;
+			this.popup.offset = offset;
+			map.addPopup(this.popup);
+		}
+	};
+
+	this.getPopup = function(id) {
+		if (!this.num)
+			return this.popup;
+
+		for (var i = 0; i < this.popup.length; i++) {
+			if (this.popup[i].id == id)
+				return this.popup[i];
+		}
+
+		for (var i = 0; i < this.popup.length; i++) {
+			if (!this.popup[i].used)
+				return this.popup[i];
+		}
+
+		return this.popup[0];
+	};
+
+	var s = new UTISMap.Size(250, 109);
+
+	this.displayPopup = function(visible, lonlat, innerHTML, id, sid, forceSize) {
+	console.log(lonlat);
+	console.log(id);
+		if (visible == false) {
+
+			if (id) {
+				var p = this.getPopup(id);
+				if (p)
+					p.hide();
+			} else
+				this.popup.hide();
+			return;
+		}
+
+		if (id) {
+			var p = this.getPopup(id);
+			if (this.draggable)
+				$(p.div).draggable();
+			p.id = id;
+			p.used = true;
+			p.lonlat = lonlat.clone();
+
+			p.setContentHTML(innerHTML);
+			p.updatePosition();
+
+			if (forceSize) {
+				p.updateSize();
+			}
+
+			p.show();
+		} else {
+
+			if (this.draggable)
+				$(this.popup.div).draggable();
+
+			this.sid = sid;
+
+			if (forceSize) {
+
+				this.popup.lonlat = new UTISMap.LonLat(-1, -1);
+				this.popup.updatePosition();
+				this.popup.setContentHTML(innerHTML);
+				this.popup.show();
+				this.popup.updateSize();
+				var obj = this;
+				this.popup.lonlat = lonlat.clone();
+				setTimeout(function() {
+					obj.recalcSize();
+				}, 200);
+				return;
+
+			}
+
+			if (false) {
+				this.popup = new JWeb.Popup("popupLayer", new UTISMap.LonLat(0,	0), s, "", false);
+				this.popup.panMapIfOutOfView = true;
+				this.popup.autoSize = true;
+				this.popup.hide();
+				this.popup.offset = 10;
+			}
+
+			if (this.popup == null) {
+				if (window.showLocalPopup != null) {
+					showLocalPopup(innerHTML);
+				} else {
+					alert("팝업창을 뛰울 수 없습니다.");
+					console.log("test !!");
+				}
+			} else {
+				this.popup.lonlat = lonlat.clone();
+				this.popup.updatePosition();
+				this.popup.setContentHTML(innerHTML);
+				this.popup.show();
+			}
+		}
+	};
+	this.calculateContentSize = function(node) {
+		var realWidth, realHeight, tmpDiv, previousDisplay;
+		tmpDiv = document.createElement("div");
+		tmpDiv.style.visibility = "hidden";
+
+		if (typeof node == "object" && node != null) {
+			previousDisplay = node.style.display;
+			node.style.display = "inline";
+			tmpDiv.appendChild(node);
+			tmpDiv.style.display = "inline";
+			document.body.appendChild(tmpDiv);
+			realWidth = tmpDiv.offsetWidth;
+			realHeight = tmpDiv.offsetHeight;
+			node.style.display = previousDisplay;
+			document.body.removeChild(tmpDiv);
+		}
+		else if (typeof node == "string" && node != "") {
+			previousDisplay = tmpDiv.style.display;
+			tmpDiv.innerHTML = node;
+			tmpDiv.style.display = "inline";
+			document.body.appendChild(tmpDiv);
+			realWidth = tmpDiv.offsetWidth;
+			realHeight = tmpDiv.offsetHeight;
+			tmpDiv.style.display = previousDisplay;
+			document.body.removeChild(tmpDiv);
+		} else {
+			realWidth = 0;
+			realHeight = 0;
+		}
+
+		return {
+			width : realWidth,
+			height : realHeight
+		};
+	};
+
+	this.recalcSize = function() {
+
+		var w = $('#divIncidentPopup').width() + 4;
+		var h = $('#divIncidentPopup').height()
+				+ $('#divIncidentPopup > p').height() + 8;
+		this.popup.setSize(new UTISMap.Size(w, h));
+		this.popup.offset.h = -h - IconType.IconDeathIncident.size.h;
+		this.popup.updatePosition();
+		this.popup.show();
+	};
+
+	this.hidePopup = function(id, sid) {
+		if (id) {
+
+			var p = this.getPopup(id);
+			if (p) {
+				p.hide();
+				p.id = '';
+				p.used = false;
+				p.setContentHTML('');
+			}
+			return;
+		}
+
+		if (this.popup) {
+			if (this.sid != sid)
+				return;
+
+			if (this.num) {
+				for (var i = 0; i < this.popup.length; i++) {
+					this.popup[i].hide();
+					this.popup[i].used = false;
+					this.popup[i].id = '';
+					this.popup[i].setContentHTML('');
+				}
+				return;
+			}
+			this.popup.hide();
+			this.popup.setContentHTML('');
+		}
+	};
+
+};
+
+// Cookie
+function JCookie() {
+	this.setCookie = function(name, value, days) {
+		var expires = "";
+		if (days) {
+			var date = new Date();
+			date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+			expires = "; expires=" + date.toGMTString();
+		}
+		document.cookie = name + "=" + value + expires + "; path=host/";
+	};
+
+	this.getCookie = function(name) {
+		var nameEQ = name + "=";
+		var ca = document.cookie.split(';');
+		for (var i = 0; i < ca.length; i++) {
+			var c = ca[i];
+			while (c.charAt(0) == ' ')
+				c = c.substring(1, c.length);
+			if (c.indexOf(nameEQ) == 0)
+				return c.substring(nameEQ.length, c.length);
+		}
+		return null;
+	};
+
+	this.deleteCookie = function(name) {
+		this.setCookie(name, "", -1);
+	};
+};
+
+// 거리재기
+function Distance() {
+
+	this.g_dist_id = 0;
+	this.g_dist_line_features = [];
+	this.g_dist_dot_features = [];
+
+	this.addDistanceId = function() {
+		this.g_dist_id++;
+	};
+
+	this.addDistanceLine = function(line) {
+		this.g_dist_line_features[this.g_dist_id] = line;
+	};
+
+	this.addDistancePoint = function(point) {
+		if (this.g_dist_dot_features[this.g_dist_id] == null)
+			this.g_dist_dot_features[this.g_dist_id] = [];
+
+		this.g_dist_dot_features[this.g_dist_id].push(point);
+	};
+
+	this.getDistanceId = function() {
+		return "" + this.g_dist_id;
+	};
+
+	this.getDistancePoint = function(id) {
+		id = parseFloat(id);
+		return this.g_dist_dot_features[id];
+	};
+
+	this.getDistanceLine = function(id) {
+		id = parseFloat(id);
+		return this.g_dist_line_features[id];
+	};
+
+	this.deleteDistance = function(id) {
+
+		var lay = getLayer("Measure");
+		if (lay) {
+			lay.removeMarkerById(id);
+			lay.redraw();
+		}
+
+		var lay = getLayer("MeasureVector");
+		if (lay) {
+			var feature = this.getDistanceLine(id);
+			if (feature)
+				lay.removeFeatures(feature);
+
+			var features = this.getDistancePoint(id);
+			if (features != null) {
+				for (var i = 0; i < features.length; i++) {
+					var fPoint = features[i];
+					lay.removeFeatures(fPoint);
+				}
+			}
+			lay.redraw();
+		}
+	};
+
+	this.handleMeasureDone = function(event) {
+
+		var geometry = event.geometry;
+		var units = event.units;
+		var order = event.order;
+		var measure = event.measure;
+		var vertex = geometry.getVertices(false);
+
+		var pointCenter = null;
+		if (order == 1) {
+			if (vertex.length > 0)
+				pointCenter = vertex[vertex.length - 1];
+			else
+				return;
+		} else {
+
+			if (vertex.length > 0)
+				pointCenter = geometry.getCentroid();
+			else
+				return;
+		}
+
+		units = 'm';
+
+		var lay = getLayer("Measure");
+
+		if (geometry.CLASS_NAME == 'JWeb.Geometry.Polygon') {
+
+			measure = 0;
+			measure = Mando.getArea(geometry.components[0].components);
+
+			if (measure > 1000) {
+				units = 'km';
+				measure /= 1000;
+			}
+
+			var text = measure.toFixed(1) + "" + units;
+			var ttext = text.replace("\n", "");
+			text = '<div class="distance">면적 : '
+					+ ttext
+					+ '<sup>2</subp><a onclick="javascript:distance.deleteDistance(\''
+					+ distance.getDistanceId()
+					+ '\')" class="clse"><img src="./../contents/theme/default/img/btn_close.gif" alt="닫기" /></a>';
+
+			var lay2 = getLayer("MeasureVector");
+			{
+				var lineFeature = new UTISMap.Feature.Vector(geometry, null,
+						sketchSymbolizers["Polygon"]);
+				lay2.addFeatures([ lineFeature ]);
+
+				distance.addDistanceLine(lineFeature);
+
+			}
+
+			if (lay) {
+				var vx = map.getResolution() * (138 / 2);
+				var vy = map.getResolution() * (24 / 2);
+				pointCenter.move(-vx, -vy);
+				lay.addMarker(new UTISMap.GMMarker(distance.getDistanceId(), new UTISMap.LonLat(pointCenter.x, pointCenter.y), text));
+				distance.addDistanceId();
+			}
+
+		} else {
+
+			measure = 0;
+			for (var i = 0; i < geometry.components.length - 1; i++) {
+				var lonlat1 = {
+					lon : geometry.components[i].x,
+					lat : geometry.components[i].y
+				};
+				var lonlat2 = {
+					lon : geometry.components[i + 1].x,
+					lat : geometry.components[i + 1].y
+				};
+
+				measure += Mando.getCoordDistance(lonlat1, lonlat2);
+			}
+
+			if (measure > 1000) {
+				units = 'km';
+				measure /= 1000;
+			}
+
+			var text = measure.toFixed(1) + "" + units;
+			var ttext = text.replace("\n", "");
+			text = '<div class="distance">총거리 : '
+					+ ttext
+					+ '<a onclick="javascript:distance.deleteDistance(\''
+					+ distance.getDistanceId()
+					+ '\')" class="clse"><img src="./../contents/theme/default/img/btn_close.gif" alt="닫기" /></a>';
+
+			var lay2 = getLayer("MeasureVector");
+			{
+				var lineFeature = new UTISMap.Feature.Vector(geometry, null, sketchSymbolizers["Line"]);
+				lay2.addFeatures([ lineFeature ]);
+				distance.addDistanceLine(lineFeature);
+
+			}
+
+			if (lay) {
+				lay.addMarker(new UTISMap.GMMarker(distance.getDistanceId(), new UTISMap.LonLat(pointCenter.x, pointCenter.y), text));
+				distance.addDistanceId();
+			}
+		}
+		mapMove();
+	};
+
+	this.handleMeasureDoing = function(event) {
+
+		var geometry = event.geometry;
+		var units = 'm'; // event.units;
+		var order = event.order;
+		var measure = event.measure;
+
+		var vertex = geometry.getVertices(false);
+
+		var point = null;
+		if (vertex.length > 0)
+			point = vertex[vertex.length - 1];
+		else
+			return;
+
+		measure = 0;
+		for (var i = 0; i < geometry.components.length - 1; i++) {
+
+			var lonlat1 = {
+				lon : geometry.components[i].x,
+				lat : geometry.components[i].y
+			};
+			var lonlat2 = {
+				lon : geometry.components[i + 1].x,
+				lat : geometry.components[i + 1].y
+			};
+
+			measure += Mando.getCoordDistance(lonlat1, lonlat2);
+		}
+
+		if (measure > 1000) {
+			units = 'km';
+			measure /= 1000;
+		}
+
+		var text = measure.toFixed(1) + "" + units;
+		var ttext = text.replace("\n", "");
+
+		text = '<div style="opacity:1; border:2px solid #4267d9; background:white;white-space:nowrap">'
+				+ ttext + '</div>';
+
+		var lay = getLayer("Measure");
+		if (lay) {
+			if (order == 1) {
+				lay.addMarker(new UTISMap.GMMarker("" + distance.getDistanceId(), new UTISMap.LonLat(point.x, point.y), text));
+			}
+			var lay2 = getLayer("MeasureVector");
+			var ptFeature = new UTISMap.Feature.Vector(point, null,	sketchSymbolizers["Point"]);
+			lay2.addFeatures([ ptFeature ]);
+			distance.addDistancePoint(ptFeature);
+		}
+	};
+};
+
+function JTimer() {
+
+	this.preTime;
+	this.startTime;
+	this.CSinterval; // 서버 클라이언트 시간차
+	this.rootDirectory;
+
+	this.init = function(milliseconds) {
+		if (milliseconds) {
+			this.setTime(milliseconds);
+			var now = new Date();
+			this.CSinterval = now.getTime() - this.startTime.getTime();
+
+		} else
+			this.reset();
+		this.preTime = this.getTime();
+	};
+
+	this.setInitialTimeDisplay = function() {
+		var now = new Date();
+
+		var year = now.getFullYear();
+		var month = now.getMonth() + 1;
+		var day = now.getDate();
+
+		if (month < 10)
+			month = '0' + month;
+
+		if (day < 10)
+			day = '0' + day;
+
+		var hour = now.getHours();
+		if (hour < 10)
+			hour = '0' + hour;
+
+		var minute = now.getMinutes(); // 분
+		var seconds = now.getSeconds(); // 초
+
+		var tmpMinute = (minute < 10) ? minute : minute % 10; // 10분으로 나눈 나머지
+
+		var tmpTime = tmpMinute * 60 + seconds;
+
+		if (tmpTime < 5 * 60 + 59 && tmpTime > 5 * 60 + 1) { // 10초 이상 5분 10초 사이이면
+			tmpMinute = Math.floor(minute / 10) * 10 + 5;
+			this.rootDirectory = '2';
+
+			if (tmpMinute < 10)
+				tmpMinute = '0' + tmpMinute;
+
+			var dateStr = '기준 : ' + year + '.' + month + '.' + day + ' ' + hour
+					+ ':' + tmpMinute;
+			$('#divTrafficGenerateInfo').html(dateStr);
+
+		} else {
+			tmpMinute = Math.floor(minute / 10) * 10;
+			this.rootDirectory = '';
+
+			if (tmpMinute < 10)
+				tmpMinute = '0' + tmpMinute;
+
+			var dateStr = '기준 : ' + year + '.' + month + '.' + day + ' ' + hour
+					+ ':' + tmpMinute;
+			$('#divTrafficGenerateInfo').html(dateStr);
+		}
+	};
+
+	this.setTimeout = function(seconds, popup, id) {
+		setTimeout(function() {
+			popup.hidePopup(id);
+		}, seconds);
+	};
+
+	this.getTime = function() {
+		return this.startTime;
+	};
+
+	this.getCurrentTime = function() {
+		var now = new Date();
+		var diff = now.getTime() - this.CSinterval;
+		now.setTime(diff);
+
+		return now;
+
+	};
+	this.getRootDirectory = function() {
+
+		var now = this.getCurrentTime();
+
+		var year = now.getFullYear();
+		var month = now.getMonth() + 1;
+		var day = now.getDate();
+
+		if (month < 10)
+			month = '0' + month;
+
+		if (day < 10)
+			day = '0' + day;
+
+		var hour = now.getHours();
+		if (hour < 10)
+			hour = '0' + hour;
+
+		var minute = now.getMinutes(); // 분
+		var seconds = now.getSeconds(); // 초
+
+		var tmpMinute = (minute < 10) ? minute : minute % 10; // 10분으로 나눈 나머지
+
+		var tmpTime = tmpMinute * 60 + seconds;
+
+		if (tmpTime < 5 * 60 + 59 && tmpTime > 5 * 60 + 1) { // 10초 이상 5분 10초 사이이면
+			var changed = (this.rootDirectory == '');
+			tmpMinute = Math.floor(minute / 10) * 10 + 5;
+			this.rootDirectory = '2';
+
+			if (tmpMinute < 10)
+				tmpMinute = '0' + tmpMinute;
+
+			if (changed) { // 기준 : 10.12.06 PM 1t4:00
+				var dateStr = '기준 : ' + year + '.' + month + '.' + day + ' '
+						+ hour + ':' + tmpMinute;
+				$('#divTrafficGenerateInfo').html(dateStr);
+			}
+
+			return {
+				rootdir : this.rootDirectory,
+				changed : changed,
+				dummy : hour + ':' + tmpMinute
+			};
+
+		} else {
+			var changed = (this.rootDirectory == '2');
+			tmpMinute = Math.floor(minute / 10) * 10;
+			this.rootDirectory = '';
+
+			if (tmpMinute < 10)
+				tmpMinute = '0' + tmpMinute;
+
+			if (changed) { // 기준 : 10.12.06 PM 1t4:00
+				var dateStr = '기준 : ' + year + '.' + month + '.' + day + ' '
+						+ hour + ':' + tmpMinute;
+				$('#divTrafficGenerateInfo').html(dateStr);
+			}
+
+			return {
+				rootdir : this.rootDirectory,
+				changed : changed,
+				dummy : hour + ':' + tmpMinute
+			};
+		}
+
+	};
+
+	this.reset = function(force) {
+		var newDate = new Date();
+
+		if (force)
+			this.startTime.setTime(newDate.getTime() - 1000 * 60 * 10);
+		else
+			this.startTime = new Date();
+	};
+
+	this.setTime = function(milliseconds) {
+		this.startTime = new Date(milliseconds);
+
+	};
+
+	this.isSecondMap = function() {
+		var minute = this.startTime.getMinutes();
+		var seconds = this.startTime.getSeconds();
+		var tmpMinute = (minute < 10) ? minute : minute % 10;
+
+		if (tmpMinute < 5 && seconds < 20)
+			return false;
+		else
+			return true;
+
+	};
+
+}
+function WebBrowser() {
+
+	this.browser;
+	this.userAgent = navigator.userAgent;
+
+	if (this.userAgent.indexOf('iPhone') != -1) {
+		this.browser = 'iPhone'; 
+	} else if (this.userAgent.indexOf('Android') != -1) {
+		this.browser = 'Android';
+	} else if (this.userAgent.indexOf('Apple') != -1) {
+		this.browser = 'Apple';
+	} else if (this.userAgent.indexOf('Windows CE') != -1) {
+		this.browser = 'winCE';
+	} else if (this.userAgent.indexOf('MSIE 6.0') != -1) {
+		this.browser = 'ie6';
+	} else if (this.userAgent.indexOf('MSIE 7.0') != -1) {
+		this.browser = 'ie7';
+	} else if (this.userAgent.indexOf('MSIE 8.0') != -1) {
+		this.browser = 'ie8';
+	} else {
+		this.browser = 'deskTop'; 
+	}
+
+	this.getUserAgent = function() {
+		return this.userAgent;
+	};
+	this.getBrowser = function() {
+		return this.browser;
+	};
+
+};
+
+// 툴팁
+function Tooltip() {
+	this.tooltip;
+	this.offset = {
+		x : 0,
+		y : -40
+	};
+
+	this.initTooltip = function() {
+
+		var tooltipDiv = document.createElement('div');
+		tooltipDiv.id = "tooltipDiv";
+		tooltipDiv
+				.setAttribute("style",
+						"position:absolute; height:1%; white-space:nowrap;z-index:3000; display:none");
+
+		document.getElementById('aMap').appendChild(tooltipDiv);
+		this.tooltip = document.getElementById("tooltipDiv");
+
+	};
+
+	this.isDisplayTooltip = function() {
+		if (this.tooltip.style.display == "none")
+			return false;
+		else
+			return true;
+	};
+
+	this.displayTooltip = function(visible, innerHTML, lonlat) {
+		if (visible == true) {
+
+			this.tooltip.innerHTML = innerHTML;
+			var pixel = map.getViewPortPxFromLonLat(lonlat);
+			this.tooltip.style.left = pixel.x + this.offset.x + 'px';
+			this.tooltip.style.top = pixel.y + this.offset.y + 'px';
+			this.tooltip.style.display = "inline";
+		} else {
+			this.tooltip.style.display = "none";
+		}
+
+	};
+};
+
+// JWeb 초기화
+JWeb.initParameter = function() {
+	JWeb.ImgPath = './../contents/theme/default/img/';
+
+	var metersPerUnit = 111319.4908; 
+	var inPerUnit = JWeb.INCHES_PER_UNIT.m * metersPerUnit;
+
+	JWeb.IMAGE_RELOAD_ATTEMPTS = 0;
+
+	JWeb.INCHES_PER_UNIT["in"] = JWeb.INCHES_PER_UNIT.inches;
+	JWeb.INCHES_PER_UNIT["degrees"] = JWeb.INCHES_PER_UNIT.dd;
+	JWeb.INCHES_PER_UNIT["nmi"] = 1852 * JWeb.INCHES_PER_UNIT.m;
+
+	JWeb.METERS_PER_INCH = 0.02540005080010160020;
+
+	JWeb.INCHES_PER_UNIT["dd"] = inPerUnit;
+	JWeb.INCHES_PER_UNIT["degrees"] = inPerUnit;
+	JWeb.DOTS_PER_INCH = 96;
+	JWeb.Popup.COLOR = 'transparent'; // 팝업레이어 배경 투명
+
+	/*
+	 * JWeb.Map.Z_INDEX_BASE = { BaseLayer: 100, Overlay: 325, Feature: 725,
+	 * Control: 750, Popup: 1000 };
+	 */
+
+};
+
+String.prototype.replaceAll = function(org, rep) {
+	var str = this;
+	return str.split(org).join(rep);
+};
+
+String.prototype.cutString = function(len) {
+	var str = this;
+	if (str.length > len)
+		return str.substring(0, len) + "..";
+	else
+		return str;
+};
+
+String.prototype.trim = function() {
+	return this.replace(/^\s+|\s+$/g, "");
+};
+
+String.prototype.endsWith = function(a) {
+	return this.substr(this.length - a.length) === a;
+};
+
+String.prototype.startsWith = function(a) {
+	return this.substr(0, a.length) === a;
+};
+
+String.prototype.trimEnd = function() {
+	return this.replace(/\s+$/, "");
+};
+
+String.prototype.trimStart = function() {
+	return this.replace(/^\s+/, "");
+};
+
+String.prototype.trim = function() {
+	return this.replace(/^\s*/, '').replace(/\s*$/, '');
+};

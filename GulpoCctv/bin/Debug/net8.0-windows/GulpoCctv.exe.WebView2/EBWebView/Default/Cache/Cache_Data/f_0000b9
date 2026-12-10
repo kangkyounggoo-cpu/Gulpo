@@ -1,0 +1,465 @@
+{{#if domestic}}
+{{!-- 국내 데이터 처리 --}}
+    <div class="card_detail_current">
+        <div class="card_current_slide">
+            <div class="card_slide_inner">
+                <div class="card_current_data card_slide_item _cnCurrent is-active _cnNoData" data-validation-key="currentWeatherData">
+                    <strong class="card_data_value">현재 <span class="card_value_date">{{today}}</span></strong>
+                    <div class="card_data_now">
+                        <i class="ico_animation {{#if lowPerformance}}ico_wt{{nowData.wetrCd}}{{else}}ico_animation_wt{{nowData.wetrCd}}{{/if}}" data-ymdt="{{nowData.aplYmd}}{{nowData.aplTm}}" data-tooltip="{{nowData.wetrTxt}}" aria-hidden="true"></i>
+                        <strong class="card_now_temperature">{{convertTmprByCpName nowData.tmpr cpName}}°</strong>
+                    </div>
+                    <div class="card_data_detail">
+                        <div class="card_detail_date">
+                            <em class="card_date_emphasis">{{nowData.wetrTxt}}</em>
+                            <span class="card_date_text {{#ifCond nowData.ytmpr '>' 0}}type_up{{/ifCond}}{{#ifCond nowData.ytmpr '<' 0}}type_down{{/ifCond}}">{{#ifCond nowData.ytmpr '>' 0}}어제보다 {{mathRound nowData.ytmpr true 1}}°<span class="blind">높음</span>{{/ifCond}}{{#ifCond nowData.ytmpr '<' 0}}어제보다 {{mathRound nowData.ytmpr true 1}}°<span class="blind">낮음</span>{{/ifCond}}{{#ifCond nowData.ytmpr '===' 0}}어제와 같은 기온{{/ifCond}}</span>
+                        </div>
+                        <div class="card_detail_temperature">
+                            <dl class="card_temperature_description">
+                                <dt class="card_description_title">최저</dt>
+                                <dd class="card_description_data">{{mathRound weeklyFcastList.0.minTmpr false 0}}°</dd>
+                            </dl>
+                            <dl class="card_temperature_description">
+                                <dt class="card_description_title">최고</dt>
+                                <dd class="card_description_data">{{mathRound weeklyFcastList.0.maxTmpr false 0}}°</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+                <div class="card_current_date card_slide_item _cnTomorrow _cnNoData" data-validation-key="tomorrowWeatherData">
+                    <strong class="card_data_value">내일 <span class="card_value_date">{{tomorrow}}</span></strong>
+                    <div class="card_date_detail">
+                        <div class="card_detail_temperature">
+                            <dl class="card_temperature_description">
+                                <dt class="card_description_title">최저</dt>
+                                <dd class="card_description_data">{{weeklyFcastList.1.minTmpr}}°</dd>
+                            </dl>
+                            <dl class="card_temperature_description">
+                                <dt class="card_description_title">최고</dt>
+                                <dd class="card_description_data">{{weeklyFcastList.1.maxTmpr}}°</dd>
+                            </dl>
+                        </div>
+
+                        <div class="card_detail_time">
+                            <dl class="card_time_description">
+                                <dt class="card_description_title">{{#ifCond cpName '===' 'KMA'}}오전{{else}}낮{{/ifCond}}</dt>
+                                <dd class="card_description_data">
+                                    <i class="ico_animation ico_animation_wt{{weeklyFcastList.1.amWetrCd}}" data-ymdt="{{weeklyFcastList.1.aplYmd}}null" data-tooltip="{{weeklyFcastList.1.amWetrTxt}}" aria-hidden="true"></i>
+                                    {{weeklyFcastList.1.amWetrTxt}} <em class="card_data_rain"><span class="blind">강수 확률</span> {{weeklyFcastList.1.amRainProb}}</em>
+                                </dd>
+                            </dl>
+                            <dl class="card_time_description">
+                                <dt class="card_description_title">{{#ifCond cpName '===' 'KMA'}}오후{{else}}밤{{/ifCond}}</dt>
+                                <dd class="card_description_data">
+                                    <i class="ico_animation ico_animation_wt{{weeklyFcastList.1.pmWetrCd}}" data-ymdt="{{weeklyFcastList.1.aplYmd}}null" data-tooltip="{{weeklyFcastList.1.pmWetrTxt}}" aria-hidden="true"></i>
+                                    {{weeklyFcastList.1.pmWetrTxt}} <em class="card_data_rain"><span class="blind">강수 확률</span> {{weeklyFcastList.1.pmRainProb}}</em>
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+
+                    <button type="button" class="card_slide_button btn_prev _cnToggleBtn _cnShowCurrent" onclick="oCommon.fnSendClick(event, '{{blockPageNameEn}}.{{clickCode}}flk')" data-nlog-area="now_synthesis_forecast.toggle_button" data-nlog-params='{"target":"current"}'>
+                        <span class="blind">이전 보기</span>
+                    </button>
+                    <button type="button" class="card_slide_button btn_next _cnToggleBtn _cnShowTomorrow" onclick="oCommon.fnSendClick(event, '{{blockPageNameEn}}.{{clickCode}}flk')" data-nlog-area="now_synthesis_forecast.toggle_button" data-nlog-params='{"target":"tomorrow"}'>
+                        <span class="blind">다음 보기</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card_detail_info scroll_control">
+        <div class="card_info_slide scroll_area" data-name="nowDetailCard" data-gesture-scroll="true" data-nclk="{{blockPageNameEn}}.{{clickCode}}scr" data-bounce="true" data-nlog-area="now_synthesis_forecast.scroll">
+            <div class="card_slide_inner">
+                {{#each cardInfo}}
+                    {{#ifCond name '===' 'rain'}}
+                        {{#if ../nowData}}
+                            {{#ifCond ../nowData.rainAmt '>' 0}}
+                                <div class="card_slide_item type_basic type_data--rain">
+                                    <div class="card_item_inner">
+                                        <dl class="card_item_description">
+                                            <dt class="card_description_title">강수 <a href="{{#if ../isBlockPreview}}/preview{{/if}}/map/{{../regionCode}}?visualMapType=maple" class="card_title_more" data-nlog="nowcast" onclick="oCommon.fnSendClick(event, '{{../blockPageNameEn}}.{{../clickCode}}motion')" data-nlog-area="now_synthesis_forecast.scroll.nowcast_link">초단기</a></dt>
+                                            <dd class="card_description_data _cnNoData" data-validation-key="rainData">
+                                                <strong class="card_data_emphasis">{{../nowData.rainAmt}}</strong>mm
+                                            </dd>
+                                        </dl>
+                                    </div>
+                                </div>
+                            {{/ifCond}}
+                        {{/if}}
+                    {{/ifCond}}
+
+                    {{#ifCond name '===' 'stmpr'}}
+                        {{#if ../nowData}}
+                            {{#if ../nowData.stmpr}}
+                                <div class="card_slide_item type_basic type_data--temperature">
+                                    <div class="card_item_inner">
+                                        <dl class="card_item_description">
+                                            <dt class="card_description_title">체감</dt>
+                                            <dd class="card_description_data _cnNoData" data-validation-key="stmprData">
+                                                <strong class="card_data_emphasis">{{../nowData.stmpr}}°</strong>
+                                            </dd>
+                                        </dl>
+                                    </div>
+                                </div>
+                            {{/if}}
+                        {{/if}}
+                    {{/ifCond}}
+
+                    {{#ifCond name '===' 'wind'}}
+                        {{#if ../nowFcast}}
+                            {{#if ../nowFcast.windSpd}}
+                                <div class="card_slide_item type_basic type_data--wind">
+                                    <div class="card_item_inner">
+                                        <dl class="card_item_description">
+                                            <dt class="card_description_title">{{windDrctnKor ../nowFcast.windDrctn}}</dt>
+                                            <dd class="card_description_data _cnNoData" data-validation-key="windData">
+                                                <strong class="card_data_emphasis">{{../nowFcast.windSpd}}</strong><span>m/s</span>
+                                            </dd>
+                                        </dl>
+                                    </div>
+                                </div>
+                            {{/if}}
+                        {{/if}}
+                    {{/ifCond}}
+
+                    {{#ifCond name '===' 'humd'}}
+                        {{#if ../nowFcast}}
+                            {{#if ../nowFcast.humd}}
+                                <div class="card_slide_item type_basic type_data--humidity">
+                                    <div class="card_item_inner">
+                                        <dl class="card_item_description">
+                                            <dt class="card_description_title">습도</dt>
+                                            <dd class="card_description_data _cnNoData" data-validation-key="humdData">
+                                                <strong class="card_data_emphasis">{{../nowFcast.humd}}</strong><span>%</span>
+                                            </dd>
+                                        </dl>
+                                    </div>
+                                </div>
+                            {{/if}}
+                        {{/if}}
+                    {{/ifCond}}
+
+                    {{#ifCond name '===' 'uv'}}
+                        {{#if ../lifeIndexData}}
+                            {{#if ../lifeIndexData.figure}}
+                                <div class="card_slide_item type_basic">
+                                    <span class="card_item_value">UV</span>
+                                    <div class="card_item_inner">
+                                        <dl class="card_item_description">
+                                            <dt class="card_description_title">자외선지수</dt>
+                                            <dd class="card_description_data _cnNoData" data-validation-key="uvData">
+                                                <strong class="card_data_emphasis">{{mathRound ../lifeIndexData.figure false 0}}</strong> <span>{{../lifeIndexData.labelText}}</span>
+                                            </dd>
+                                        </dl>
+                                    </div>
+                                </div>
+                            {{/if}}
+                        {{/if}}
+                    {{/ifCond}}
+
+                    {{#ifCond name '===' 'air'}}
+                        {{#if ../airFcast}}
+                            <a href="{{#if ../isBlockPreview}}/preview{{/if}}/air/{{../regionCode}}" class="card_slide_item type_basic type_air" onclick="oCommon.fnSendClick(event, '{{../blockPageNameEn}}.{{../clickCode}}air')" data-nlog-area="now_synthesis_forecast.scroll.air_link">
+                                <div class="card_item_inner">
+                                    <dl class="card_item_description">
+                                        <dt class="card_description_title">미세</dt>
+                                        <dd class="card_description_data _cnNoData" data-validation-key="pm10Data">
+                                            <span class="card_data_text {{../airFcast.stationPM10LevelClass}}">{{../airFcast.stationPM10Legend1}}</span>
+                                        </dd>
+                                    </dl>
+                                    <dl class="card_item_description">
+                                        <dt class="card_description_title">초미세</dt>
+                                        <dd class="card_description_data _cnNoData" data-validation-key="pm25Data">
+                                            <span class="card_data_text {{../airFcast.stationPM25LevelClass}}">{{../airFcast.stationPM25Legend1}}</span>
+                                        </dd>
+                                    </dl>
+                                </div>
+                            </a>
+                        {{/if}}
+                    {{/ifCond}}
+
+                    {{#ifCond name '===' 'sunRiseSet'}}
+                        {{#if ../sunRiseSetList}}
+                            <div class="card_slide_item type_basic type_sun">
+                                <div class="card_item_inner">
+                                    <dl class="card_item_description">
+                                        <dt class="card_description_title">일출</dt>
+                                        <dd class="card_description_data _cnNoData" data-validation-key="sunriseData">
+                                            <span class="card_data_text type_rise">{{dateFormat ../sunRiseSetList.0.sriseTm 'HHmmss' 'HH:mm'}}</span>
+                                        </dd>
+                                    </dl>
+                                    <dl class="card_item_description">
+                                        <dt class="card_description_title">일몰</dt>
+                                        <dd class="card_description_data _cnNoData" data-validation-key="sunsetData">
+                                            <span class="card_data_text type_set">{{dateFormat ../sunRiseSetList.0.ssetTm 'HHmmss' 'HH:mm'}}</span>
+                                        </dd>
+                                    </dl>
+                                </div>
+                            </div>
+                        {{/if}}
+                    {{/ifCond}}
+
+                    {{#ifCond name '===' 'safetyReport'}}
+                        <div class="card_slide_item hide _cnSafetyReportCard hide">
+                            <button type="button" class="card_item_inner _cnSafetyReportExpandBtn" aria-pressed="false" aria-controls="safetyWarningAlert" aria-expanded="false" data-nlog-area="now_synthesis_forecast.scroll.safety_report_button">
+                                <em class="card_item_title">AI 안전리포트</em>
+                                <strong class="card_item_emphasis _cnSafetyReportCardText"></strong>
+                            </button>
+                        </div>
+                    {{/ifCond}}
+                {{/each}}
+            </div>
+        </div>
+        <button type="button" class="card_slide_button btn_prev" onclick="oCommon.fnSendClick(event, '{{blockPageNameEn}}.{{clickCode}}scrclk')" data-nlog-area="now_synthesis_forecast.scroll.button" data-nlog-params='{"direction":"prev"}'>
+            <span class="blind">이전 보기</span>
+        </button>
+        <button type="button" class="card_slide_button btn_next" onclick="oCommon.fnSendClick(event, '{{blockPageNameEn}}.{{clickCode}}scrclk')" data-nlog-area="now_synthesis_forecast.scroll.button" data-nlog-params='{"direction":"next"}'>
+            <span class="blind">다음 보기</span>
+        </button>
+        <div id="safetyWarningAlert" class="card_info_alert _cnSafetyReport hide" role="region" aria-labelledby="safetyWarning">
+            <div class="card_alert_head">
+                <strong class="card_head_title _cnSafetyReportExpandTitle">AI 안전리포트</strong>
+                <span class="card_head_time _cnSafetyReportExpandAge"></span>
+            </div>
+            <div class="card_alert_inner">
+                <p class="card_alert_text _cnSafetyReportExpandSummary">
+
+                </p>
+
+                <button type="button" class="card_alert_link type_more _cnSafetyReportMoreBtn" data-nlog="safety_report_more" aria-pressed="false" data-nlog-area="now_synthesis_forecast.safety_report_more_button">자세히보기</button>
+
+                <div class="bottom_sheet _cnBottomSheet type_safety--report">
+                    <div class="bottom_sheet_dimmed _cnBottomSheetDimmed"></div>
+                    <div class="bottom_sheet_inner _cnBottomSheetInner" style="">
+                        <button type="button" class="handle_btn _cnBottomSheetHandle" data-nlog-area="now_synthesis_forecast.handle_button"><span class="blind">레이어 동작</span></button>
+                        <div class="bottom_sheet_content">
+                            <div class="safety_report">
+                                <div class="safety_report_inner">
+                                    <div class="safety_report_head">
+                                        <strong class="safety_head_title">
+                                            AI 안전리포트<em class="safety_title_beta"><span class="blind">beta</span></em>
+                                        </strong>
+                                        <span class="safety_head_location _cnSafetyReportMoreRegionName"></span>
+
+                                        <div class="safety_head_tools">
+                                            <a href="#" class="btn_sns_share" data-nlog-area="now_synthesis_forecast.share_link">
+                                                <span class="blind">공유하기</span>
+                                            </a>
+
+                                            <button type="button" class="safety_tools_refresh _cnSafetyReportRefreshBtn" data-nlog="safety_report_refresh" data-nlog-area="now_synthesis_forecast.safety_report_refresh_button">
+                                                <span class="blind">업데이트</span>
+                                            </button>
+                                        </div>
+
+                                        <p class="safety_head_text">
+                                            <span class="safety_text_ai" aria-hidden="true"></span>
+                                            AI 리포트로 정확하지 않은 정보가 포함될 수 있어요
+
+                                            <span class="card_text_tooltip">
+                                                <button type="button" class="card_tooltip_button _cnSafetyReportInfoLayer _cnExcludeBottomSheetLayer _cnWeatherInfoLayer" aria-pressed="true" data-nlog-area="now_synthesis_forecast.help_button">
+                                                    <span class="blind">정보</span>
+                                                </button>
+
+                                                <span class="card_tooltip_inner">
+                                                    <span class="card_tooltip_text">
+                                                        네이버의 AI 기술을 활용하여, 악천후 시 이용자의 안전을 위한 리포트를 생성 및 제공합니다.<br><br>
+
+                                                        리포트 생성에는 기상청 및 민간 예보 제공사의 기상 정보, 공공 재난 안전 데이터가 활용됩니다. 다양한 데이터가 AI 모델을 통해 분석·요약되는 과정에서 다소 부정확하거나 부적절한 표현이 포함될 수 있습니다.
+
+                                                        <button type="button" class="btn_close _cnSafetyReportInfoLayer" data-type="info" data-nlog-area="now_synthesis_forecast.layer.close_button" data-nlog-params='{"category":"info"}'>
+                                                            <span class="blind">닫기</span>
+                                                        </button>
+                                                    </span>
+                                                </span>
+                                            </span>
+                                        </p>
+                                    </div>
+
+                                    <div class="safety_report_day _cnSafetyReportMoreList">
+                                        <div class="safety_day_item">
+                                            <div class="safety_item_inner is-fold">
+                                                <div class="safety_item_empty">
+                                                    <p class="safety_empty_text">
+                                                        최근 7일간 생성된 리포트가 없습니다.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn_close _cnSafetyReportMoreBtn" data-nlog="sheet_close" data-nlog-area="now_synthesis_forecast.sheet_close_button">
+                            <span class="blind">닫기</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" class="btn_close _cnSafetyReportExpandBtn" data-nlog="safety_report_close" data-nlog-area="now_synthesis_forecast.safety_report_close_button">
+                <span class="blind">닫기</span>
+            </button>
+        </div>
+    </div>
+{{else}}
+{{!-- 해외 데이터 처리 --}}
+    <div class="card_detail_current">
+        <div class="card_current_slide">
+            <div class="card_slide_inner">
+                <div class="card_current_data card_slide_item _cnCurrent is-active _cnNoData" data-validation-key="currentWeatherData">
+                    <strong class="card_data_value">현재 <span class="card_value_date">{{today}}</span></strong>
+                    <div class="card_data_now">
+                        <i class="ico_animation {{#if lowPerformance}}ico_wt{{overseasCrntWetr.wetrCdNew}}{{else}}ico_animation_wt{{overseasCrntWetr.wetrCdNew}}{{/if}}" data-ymdt="{{overseasCrntWetr.obsYmdt}}" data-tooltip="{{overseasCrntWetr.wetrTxtNew}}" aria-hidden="true"></i>
+                        <strong class="card_now_temperature">{{convertTmprByCpName overseasCrntWetr.tmpr cpName}}°</strong>
+                    </div>
+                    <div class="card_data_detail">
+                        <div class="card_detail_date">
+                            <em class="card_date_emphasis">{{overseasCrntWetr.wetrTxtNew}}</em>
+                        </div>
+                        <div class="card_detail_temperature">
+                            <dl class="card_temperature_description">
+                                <dt class="card_description_title">최저</dt>
+                                <dd class="card_description_data">{{overseasWeeklyFcastList.0.minTmpr}}°</dd>
+                            </dl>
+                            <dl class="card_temperature_description">
+                                <dt class="card_description_title">최고</dt>
+                                <dd class="card_description_data">{{overseasWeeklyFcastList.0.maxTmpr}}°</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+                <div class="card_current_date card_slide_item _cnTomorrow _cnNoData" data-validation-key="tomorrowWeatherData">
+                    <strong class="card_data_value">내일 <span class="card_value_date">{{tomorrow}}</span></strong>
+                    <div class="card_date_detail">
+                        <div class="card_detail_temperature">
+                            <dl class="card_temperature_description">
+                                <dt class="card_description_title">최저</dt>
+                                <dd class="card_description_data">{{overseasWeeklyFcastList.1.minTmpr}}°</dd>
+                            </dl>
+                            <dl class="card_temperature_description">
+                                <dt class="card_description_title">최고</dt>
+                                <dd class="card_description_data">{{overseasWeeklyFcastList.1.maxTmpr}}°</dd>
+                            </dl>
+                        </div>
+
+                        <div class="card_detail_time">
+                            <dl class="card_time_description">
+                                <dt class="card_description_title">낮</dt>
+                                <dd class="card_description_data">
+                                    <i class="ico_animation ico_animation_wt{{overseasWeeklyFcastList.1.dayWetrCd2}}" data-ymdt="{{overseasWeeklyFcastList.1.aplYmd}}" data-tooltip="{{overseasWeeklyFcastList.1.dayWetrTxt2}}" aria-hidden="true"></i>
+                                    {{overseasWeeklyFcastList.1.dayWetrTxt2}} <em class="card_data_rain"><span class="blind">강수 확률</span> {{overseasWeeklyFcastList.1.rainProbDay}}</em>
+                                </dd>
+                            </dl>
+                            <dl class="card_time_description">
+                                <dt class="card_description_title">밤</dt>
+                                <dd class="card_description_data">
+                                    <i class="ico_animation ico_animation_wt{{overseasWeeklyFcastList.1.nightWetrCd2}}" data-ymdt="{{overseasWeeklyFcastList.1.aplYmd}}" data-tooltip="{{overseasWeeklyFcastList.1.nightWetrTxt2}}" aria-hidden="true"></i>
+                                    {{overseasWeeklyFcastList.1.nightWetrTxt2}} <em class="card_data_rain"><span class="blind">강수 확률</span> {{overseasWeeklyFcastList.1.rainProbNight}}</em>
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+
+                    <button type="button" class="card_slide_button btn_prev _cnToggleBtn _cnShowCurrent" onclick="oCommon.fnSendClick(event, '{{blockPageNameEn}}.{{clickCode}}flk')" data-nlog-area="now_synthesis_forecast.toggle_button" data-nlog-params='{"target":"current"}'>
+                        <span class="blind">이전 보기</span>
+                    </button>
+                    <button type="button" class="card_slide_button btn_next _cnToggleBtn _cnShowTomorrow" onclick="oCommon.fnSendClick(event, '{{blockPageNameEn}}.{{clickCode}}flk')" data-nlog-area="now_synthesis_forecast.toggle_button" data-nlog-params='{"target":"tomorrow"}'>
+                        <span class="blind">다음 보기</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card_detail_info scroll_control">
+        <div class="card_info_slide scroll_area" data-name="nowDetailCard" data-gesture-scroll="true" data-nclk="{{blockPageNameEn}}.{{clickCode}}scr" data-bounce="false" data-nlog-area="now_synthesis_forecast.scroll">
+            <div class="card_slide_inner">
+                {{#ifCond overseasCrntWetr.rainAmt '>' 0}}
+                    <div class="card_slide_item type_basic type_data--rain">
+                        <div class="card_item_inner">
+                            <dl class="card_item_description">
+                                <dt class="card_description_title">강수</dt>
+                                <dd class="card_description_data _cnNoData" data-validation-key="rainData">
+                                    <strong class="card_data_emphasis">{{overseasCrntWetr.rainAmt}}</strong><span>mm</span>
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+                {{/ifCond}}
+                {{#if overseasCrntWetr.stmpr}}
+                    <div class="card_slide_item type_basic type_data--temperature">
+                        <div class="card_item_inner">
+                            <dl class="card_item_description">
+                                <dt class="card_description_title">체감</dt>
+                                <dd class="card_description_data _cnNoData" data-validation-key="stmprData">
+                                    <strong class="card_data_emphasis">{{overseasCrntWetr.stmpr}}°</strong>
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+                {{/if}}
+                    <div class="card_slide_item type_basic type_data--wind">
+                        <div class="card_item_inner">
+                            <dl class="card_item_description">
+                                <dt class="card_description_title">{{#if overseasCrntWetr.windDrctnName}}{{overseasCrntWetr.windDrctnName}}{{else}}바람{{/if}}</dt>
+                                <dd class="card_description_data _cnNoData" data-validation-key="windData">
+                                    <strong class="card_data_emphasis">{{overseasCrntWetr.windSpd}}</strong><span>m/s</span>
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+                {{#if overseasCrntWetr.humd}}
+                    <div class="card_slide_item type_basic type_data--humidity">
+                        <div class="card_item_inner">
+                            <dl class="card_item_description">
+                                <dt class="card_description_title">습도</dt>
+                                <dd class="card_description_data _cnNoData" data-validation-key="humdData">
+                                    <strong class="card_data_emphasis">{{overseasCrntWetr.humd}}</strong><span>%</span>
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+                {{/if}}
+                {{#if overseasCrntWetr.uvDescription}}
+                    <div class="card_slide_item type_basic">
+                        <span class="card_item_value">UV</span>
+                        <div class="card_item_inner">
+                            <dl class="card_item_description">
+                                <dt class="card_description_title">자외선지수</dt>
+                                <dd class="card_description_data _cnNoData" data-validation-key="uvData">
+                                    <strong class="card_data_emphasis">{{overseasCrntWetr.uv}}</strong> <span>{{overseasCrntWetr.uvDescription}}</span>
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+                {{/if}}
+                {{#if overseasSunRiseSetList}}
+                    <div class="card_slide_item type_basic type_sun">
+                        <div class="card_item_inner">
+                            <dl class="card_item_description">
+                                <dt class="card_description_title">일출</dt>
+                                <dd class="card_description_data _cnNoData" data-validation-key="sunriseData">
+                                    <span class="card_data_text type_rise">{{dateFormat overseasSunRiseSetList.0.sriseTm 'HHmm' 'HH:mm'}}</span>
+                                </dd>
+                            </dl>
+                            <dl class="card_item_description">
+                                <dt class="card_description_title">일몰</dt>
+                                <dd class="card_description_data _cnNoData" data-validation-key="sunsetData">
+                                    <span class="card_data_text type_set">{{dateFormat overseasSunRiseSetList.0.ssetTm 'HHmm' 'HH:mm'}}</span>
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+                {{/if}}
+            </div>
+        </div>
+        <button type="button" class="card_slide_button btn_prev" onclick="oCommon.fnSendClick(event, '{{blockPageNameEn}}.{{clickCode}}scrclk')" data-nlog-area="now_synthesis_forecast.scroll.button" data-nlog-params='{"direction":"prev"}'>
+            <span class="blind">이전 보기</span>
+        </button>
+        <button type="button" class="card_slide_button btn_next" onclick="oCommon.fnSendClick(event, '{{blockPageNameEn}}.{{clickCode}}scrclk')" data-nlog-area="now_synthesis_forecast.scroll.button" data-nlog-params='{"direction":"next"}'>
+            <span class="blind">다음 보기</span>
+        </button>
+    </div>
+{{/if}}

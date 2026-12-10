@@ -1,0 +1,2377 @@
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  
+
+  <meta charset="utf-8"/>
+  <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+  <link rel="shortcut icon" href="/images/renewal/common/favicon.ico" type="image/x-icon" />
+  <link rel="icon" href="/images/renewal/common/favicon.ico" type="image/x-icon" />
+
+  <title>도시교통정보센터</title>
+
+  <meta name="apple-mobile-web-app-title" content="도시교통정보센터" />
+  <meta name="robots" content="index,nofollow" />
+  <meta name="description" content="도시교통정보센터" />
+  <meta property="og:title" content="도시교통정보센터"/>
+  <meta property="og:url" content="http://도시교통정보센터"/>
+  <meta property="og:image" content=""/>
+  <meta property="og:description" content="도시교통정보센터" />
+
+  <!-- Css -->
+  <link rel="stylesheet" type="text/css" href="/css/map/sub_map.css" />
+  <link rel="stylesheet" href="https://ajax.googleapis.com/ajax/libs/jqueryui/1.12.1/themes/smoothness/jquery-ui.css">
+  <link rel="stylesheet" type="text/css" href="/css/renewal/style.css?ver=1.0"/>
+  <link rel="stylesheet" type="text/css" href="/css/renewal/sub.css" />
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script type="text/javascript">
+	var connectUrl	= "http://gis.utic.go.kr"
+	var kakaoApiKey	= "8a982e9097b4705a62dcfdd6c71bd3f9"
+	var trafficLayerPrefix	= "vi_2022_p_lv"
+	var trafficLayerSuffix	= "_D_2022"
+	var trafficRefreshPeriodMins	= 4
+	var incidentRefreshPeriodMins	= 4
+	var weakInfoRefreshPeriodMins	= 1
+	var disasterInfoRefreshPeriodMins	= 1
+	var roadDangerRefreshMinute	= 50
+
+	if(window.location.protocol == 'https:'){
+		connectUrl = getHttpsUrl(connectUrl)
+	}
+
+	function getHttpsUrl(url){
+		if('undefined' === typeof(url) || null == url || '' == url || url.indexOf('http') == -1){
+			return ''
+		}
+
+		return 'https' + url.substring(url.indexOf(':'))
+	}
+</script>
+
+  <!-- Js -->
+  <script type="text/javascript">
+    var sAgent = navigator.userAgent || "";
+    if(sAgent.indexOf("MSIE") > -1 && sAgent.match(/(?:MSIE) ([0-9])/)[1] == "6"){
+      try {document.execCommand('BackgroundImageCache', false, true);} catch(e) {}
+    }
+
+    var g_copied_pos = null;
+    
+
+    var g_menu = 'cctv';
+    var g_from = 'null';
+
+    //Map화면의 맵일 경우 false
+    var indexKaKaoMap = false;
+
+    // 화면에 넘어오는 파라미터 처리
+    var g_code   = ''=='' ? 1 : '';
+    var initX   = ''=='' ? 0 : '';
+    var initY   = ''=='' ? 0 : '';
+    var g_xy   = ''=='' ? 0 : '';
+    var geo   = ''=='' ? 0 : '';
+    var lev   = ''=='' ? 0 : '';
+    var g_cctv   = '' == '' ? 0 : '';
+    var g_inci   = '' == '' ? 1 : '';
+    var weak_sid;
+    var max_point;
+    var min_point;
+  </script>
+
+  <script type="text/javascript" src="https://ajax.googleapis.com/ajax/libs/jquery/1.12.4/jquery.min.js"></script>
+  <script type="text/javascript" src="https://ajax.googleapis.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.js"></script>
+  <script type="text/javascript" src="/js/renewal/ui.js"></script>
+
+  <script type="text/javascript" src="/js/jquery-1.8.2.min.js"></script>
+  <script type="text/javascript" src="/js/common/common-ajax.js"></script>
+  <script type="text/javascript" src="/js/common/common-utils.js"></script>
+  <script type="text/javascript" src="/js/common/common-var.js"></script>
+  <script type="text/javascript" src="/js/common/common-cookie.js"></script>
+  <script type="text/javascript" src="/js/common/StringUtil.js"></script>
+  <script type="text/javascript" src="/js/common/jquery.form.min.js"></script>
+  <script type="text/javascript" src="/js/map/lib/jwebx2_min.js"></script>
+  <script type="text/javascript" src="/js/map/zeroclipboard/ZeroClipboard.js"></script>
+  <script type="text/javascript" src="/js/map/jweb_ext.js"></script>
+  <script type="text/javascript" src="/js/map/jweb_util.js"></script>
+  <script type="text/javascript" src="/js/map/mandomap.js"></script>
+  <script type="text/javascript" src="/js/map/json2xml.js"></script>
+
+  <script type="text/javascript" src="/js/UTISMap/core/UTISMap.js"> </script>
+
+  <script type="text/javascript" src="/js/cctvStream.js"></script>
+  <script type="text/javascript" src="/js/map/lib/swfobject.js"></script>
+  <script type="text/javascript" src="//dapi.kakao.com/v2/maps/sdk.js?appkey=6e0344e0e6e27e6d6ee7158fe54f84b8&libraries=services,drawing"></script>
+  <script type="text/javascript" src="/js/map/map_kakao_api.js?ver=13.0"></script>
+
+
+  <script type="text/javascript" src="/js/map/map_roadsafe.js?ver=3.0"></script>
+  <script type="text/javascript" src="/js/map/its.js?ver=0.1"></script>
+  <script type="text/javascript" src="/js/map/its_min.js?ver=1.3"></script>
+  <script type="text/javascript" src="/js/map/init_map_web_min_new.js?ver=3.1"></script>
+  <script type="text/javascript" src="/js/map/is03_02.js"></script>
+
+
+  <script type="text/javascript" src="/js/main.js"></script>
+  <script type="text/javascript" src="/js/bookslider.js"></script>
+  <script type="text/javascript" src="/js/rolling.js"></script>
+  <script type="text/javascript" src="/js/jquery.xml2json.js"></script>
+
+  <!-- 돌발정보 지도 표출관련  (20141031추가) -->
+  <script type="text/javascript" src="/js/map/map_incident.js?ver=5.0"></script>
+
+  <script type="text/javascript">
+    var indexKaKaoMap_sub=true; // 서브맵 날씨정보 추출
+    $(document).ready(function(e){
+      if('Y' == 'Y'){
+        $('#cardButton').show();
+      }else{
+        $('#cardButton').hide();
+      };
+
+      init();
+      window.onload = function(){
+        setTimeout(function() {
+          drawTrafficMap();
+          mapMoveBound();
+        }, 4 * 60 * 1000);
+      }
+    });
+
+    var g_gotoInc;
+    var g_G20 = false;
+    var g_main = false;
+    var leftColStat = 1;
+
+    var clip;
+    if (ZeroClipboard) {
+      clip = new ZeroClipboard.Client();
+      clip.setHandCursor(true);
+      clip.addEventListener("load", function(a) {
+      });
+      clip.addEventListener("complete", function(a, b) {
+        alert("복사되었습니다.");
+        closeCopyUrl();
+      });
+
+      getWeakIncidentList();
+    }
+  </script>
+
+  <style>
+
+    /*다음지도 거리 측정 점,선 스타일*/
+    .dot {overflow:hidden;float:left;width:12px;height:12px;background: url('//t1.daumcdn.net/localimg/localimages/07/mapapidoc/mini_circle.png');}
+    .dotOverlay {position:relative;bottom:10px;border-radius:6px;border: 1px solid #ccc;border-bottom:2px solid #ddd;float:left;font-size:12px;padding:5px;background:#fff;}
+    .dotOverlay:nth-of-type(n) {border:0; box-shadow:0px 1px 2px #888;}
+    .number {font-weight:bold;color:#ee6152;}
+    .dotOverlay:after {content:'';position:absolute;margin-left:-6px;left:50%;bottom:-8px;width:11px;height:8px;background:url('//t1.daumcdn.net/localimg/localimages/07/mapapidoc/vertex_white_small.png')}
+    .distanceInfo {position:relative;top:5px;left:5px;list-style:none;margin:0;}
+    .distanceInfo .label {display:inline-block;width:50px;}
+    .distanceInfo:after {content:none;}
+
+    /*다음지도 면적측정 점, 선 스타일*/
+    .info {position:relative;top:5px;left:5px;border-radius:6px;border: 1px solid #ccc;border-bottom:2px solid #ddd;font-size:12px;padding:5px;background:#fff;list-style:none;margin:0;}
+    .info:nth-of-type(n) {border:0; box-shadow:0px 1px 2px #888;}
+    .info .label {display:inline-block;width:50px;}
+    .number {font-weight:bold;color:#00a0e9;}
+
+    /*다음지도설정*/
+    #rvWrapper {width:50%;height:50%;bottom:0; right:0;position:absolute; visibility: hidden;}
+    #container.view_roadview #mapWrapper {width: 50%;}
+    #close {position: absolute;padding: 4px;top: 5px;left: 5px;cursor: pointer;background: #fff;border-radius: 4px;border: 1px solid #c8c8c8;box-shadow: 0px 1px #888;}
+    #close .img {display: block;background: url(//t1.daumcdn.net/localimg/localimages/07/mapapidoc/rv_close.png) no-repeat;width: 14px;height: 14px;}
+
+  </style>
+</head>
+<body>
+<div id="wrapper">
+  <!-- shortcut -->
+  <div class="shortcut">
+    <a href="#container" title="본문바로가기">본문바로가기</a>
+  </div>
+  <!-- //shortcut -->
+
+  <!-- header : start -->
+  
+<head>
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<meta name="viewport"
+		  content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
+	<link rel="shortcut icon" href="/images/renewal/common/favicon.ico" type="image/x-icon">
+	<link rel="icon" href="/images/renewal/common/favicon.ico" type="image/x-icon">
+
+	<title>도시교통정보센터</title>
+
+	<meta name="apple-mobile-web-app-title" content="도시교통정보센터">
+	<meta name="robots" content="index,nofollow">
+	<meta name="description" content="도시교통정보센터">
+	<meta property="og:title" content="도시교통정보센터">
+	<meta property="og:url" content="http://도시교통정보센터">
+	<meta property="og:image" content="">
+	<meta property="og:description" content="도시교통정보센터">
+
+	<!-- Css -->
+	
+
+	<link rel="stylesheet"
+		  href="https://ajax.googleapis.com/ajax/libs/jqueryui/1.13.3/themes/smoothness/jquery-ui.css">
+
+	<link rel="stylesheet" type="text/css" href="/css/renewal/style.css?ver=1.1">
+	<link rel="stylesheet" type="text/css" href="/css/renewal/sub.css?ver=3.0">
+
+	<!-- Js -->
+	
+
+	<!-- jQuery -->
+	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+	<!-- jQuery UI -->
+	<script src="https://ajax.googleapis.com/ajax/libs/jqueryui/1.13.3/jquery-ui.min.js"></script>
+
+	<script type="text/javascript" src="/js/renewal/ui.js"></script>
+	<script type="text/javascript" src="/js/commons.js"></script>
+	<script type="text/javascript" src="/js/common/StringUtil.js"></script>
+	<script language="text/javascript" type="text/javascript">
+		const NO_ACCEPT_HTTP_URL = '/guide/newUtisDataWrite.do';
+
+		$(document).ready(function() {
+			if(window.location.protocol === 'http:' && NO_ACCEPT_HTTP_URL === window.location.pathname) {
+				window.location.href = window.location.href.replace('http:', 'https:');
+			}
+			onInit();
+		});
+
+		function onInit() {
+			if ('' != '') {
+				alert('');
+			}
+		};
+	</script>
+</head>
+<script type="text/javascript">
+const NO_ACCEPT_HTTP_URL_1 = '/guide/newUtisDataWrite.do';
+
+var address = 0;
+function showHide(id){
+	if(address == 0) {
+		address = 1;
+		document.getElementById(id).style.display = "block";
+		$('#login_mail').focus();
+	} else {
+		address = 0;
+		document.getElementById(id).style.display = "none";
+	}
+}
+
+var URLDOMAIN = fnGetDomain();
+var REALDOMAIN = "www.utic.go.kr";
+var SSLURL = "main/main.do";
+
+/**************************************************************************************
+ * 도메인 가져오기
+ **************************************************************************************/
+function fnGetDomain(){
+	return (location.href).replace("http://", "").replace("http://", "").split("/")[0];
+}
+
+/**************************************************************************************
+ * SSL적용
+ **************************************************************************************/
+function getSSLUrl(targetURL) {
+
+	var url = "";
+	var param = targetURL.split("?");
+	var target = param[0].replace(".do", "");
+
+	if(URLDOMAIN == REALDOMAIN) {
+		var isSSL = SSLURL.indexOf(target) > -1;
+		if(param[1] != undefined && param[1] != ""){
+			url = isSSL == true ? "https://" + URLDOMAIN + ":443/" + target + ".do?" + param[1] : "http://" + URLDOMAIN.replace(":8080", "") + "/" + target + ".do?" + param[1];
+		}else{
+			url = isSSL == true ? "https://" + URLDOMAIN + ":443/" + target + ".do" : "http://" + URLDOMAIN.replace(":8080", "") + "/" + target + ".do";
+		}
+	}else{
+		if(param[1] != undefined && param[1] != ""){
+			url = "https://" + URLDOMAIN.replace(":80", ":443") + "/" + target + ".do?" + param[1];
+		}else{
+			url = "https://" + URLDOMAIN.replace(":80", ":443") + "/" + target + ".do";
+		}
+	}
+	return url;
+}
+
+function goHtUrl(targetUrl) {
+	if(window.location.protocol === 'http:' && NO_ACCEPT_HTTP_URL_1 === targetUrl) {
+		window.location.href = window.location.href.replace('http:', 'https:');
+	}
+	// 파이어폭스의 경우 기존 referer이 https라면 https로 요청 가게끔 하기
+	const isFirefox = navigator.userAgent.toLowerCase().includes('firefox');
+	const referrerIsHttps = location.protocol === 'https:';
+
+	if (isFirefox && referrerIsHttps) {
+		if('' == window.location.port){
+			location.href = 'https://' + window.location.hostname + targetUrl;
+			return;
+		} else {
+			location.href = 'https://' + window.location.hostname + ':' + window.location.port + targetUrl;
+			return;
+		}
+	}
+
+	if('' == window.location.port){
+		location.href = 'http://'+window.location.hostname + targetUrl;
+	} else {
+		// location.href = 'http://'+window.location.hostname + ':8081' + targetUrl;
+		location.href = 'http://'+window.location.hostname + ':'+window.location.port+targetUrl;
+	}
+}
+
+function goHtsUrl(targetUrl) {
+	if(window.location.protocol === 'http:' && NO_ACCEPT_HTTP_URL_1 === targetUrl) {
+		window.location.href = window.location.href.replace('http:', 'https:');
+	}
+
+	if('' == window.location.port){
+	    location.href = 'https://'+window.location.hostname + targetUrl;
+	  } else {
+		// location.href = 'http://'+window.location.hostname + ':8081' + targetUrl;
+		location.href = 'http://'+window.location.hostname + ':'+window.location.port+targetUrl;
+	  }
+}
+/**************************************************************************************
+ * 로케이션 이동 
+ **************************************************************************************/
+function goUrl(str){
+	goHtUrl('/' + str);
+}
+
+/****************************************************************************
+** https, http URL 체크하기
+*****************************************************************************/
+function getSslYn(targetURL){
+	var result = "";
+	var target = targetURL.replace(".do", "");
+	if(URLDOMAIN == REALDOMAIN) {
+		var isSslUrl = SSLURL.indexOf(targetURL) > -1;
+		if(isSslUrl == true) {
+			result = "Y";
+		}else{
+			result = "N"
+		}
+	}else{
+		result = "N";
+	}
+	return result;
+}
+</script>
+<form action="/admin/goSession.do" method="post" id="goSession">
+<input type="hidden" id="sid" name="sid" />
+<input type="hidden" id="loginValue" name="loginValue" />
+</form>
+
+<!-- header -->
+<header>
+	<div class="header_wrap" id="">
+		<div class="inner fl_wrap">
+			<!-- logo -->
+			<a href="javascript:goHtUrl('/main/main.do')" class="text_blind fl_left logo" title="도시교통정보센터">도시교통정보센터 로고</a>
+			<!-- //logo -->
+
+			<!-- skip navigation 설정 -2022.11.02 suhyun -->
+			<div class="shortcut">
+				<a href="#container" title="본문바로가기">본문바로가기</a>
+			</div>
+			<div class="shortcut">
+				<a href="#footerWrap" title="하단바로가기">하단바로가기</a>
+			</div>
+
+			<!-- gnb -->
+			<div class="fl_right gnb_wrap">
+				<div class="gnb">
+					<ul class="fl_wrap fl_left_wrap depth1">
+						<li>
+							<a href="javascript:goHtUrl('/map/map.do?menu=weakDanger')" title="취약구간안내"><i class="icon ic_root"></i> 취약구간안내</a>
+							<ul class="depth2">
+								<li><a href="javascript:goHtUrl('/map/map.do?menu=weakDanger')" title="취약구간안내">취약구간안내</a></li>
+								<li><a href="javascript:goHtUrl('/map/map.do?menu=roadDanger')" title="도로위험상황예보">도로위험상황예보</a></li>
+							</ul>
+						</li>
+						<li>
+							<a href="javascript:goHtUrl('/map/map.do?menu=traffic')" title="교통정보"><i class="icon ic_clock"></i> 교통정보</a>
+							<ul class="depth2">
+								<li><a href="javascript:goHtUrl('/map/map.do?menu=traffic')" title="소통정보">소통정보</a></li>
+								<li><a href="javascript:goHtUrl('/map/map.do?menu=incident')" title="돌발정보">돌발정보</a></li>
+								<li><a href="javascript:goHtUrl('/map/map.do?menu=cctv')" title="CCTV">CCTV</a></li>
+								<li><a href="javascript:goHtUrl('/map/map.do?menu=danger')" title="교통안전데이터">교통안전데이터</a></li>
+							</ul>
+						</li>
+						<li>
+							<a href="javascript:goHtUrl('/additional/newBridge.do')" title="부가정보"><i class="icon ic_note"></i> 부가정보</a>
+							<ul class="depth2">
+								<li><a href="javascript:goHtUrl('/additional/newBridge.do')" title="한강교량 진출입정보">한강교량 진출입정보</a></li>
+								<li><a href="javascript:goHtUrl('/additional/newAccidentCase.do')" title="사고처리정보">사고처리정보</a></li>
+								<li><a href="javascript:goHtUrl('/additional/newLaw.do')" title="교통법률정보">교통법률정보</a></li>
+							</ul>
+						</li>
+						<li>
+							<a href="javascript:goHtUrl('/guide/newUtisData.do')" title="개방데이터"><i class="icon ic_pc"></i> 개방데이터</a>
+							<ul class="depth2">
+								<li><a href="javascript:goHtUrl('/guide/newUtisData.do')" title=" 개방데이터란"> 개방데이터란</a></li>
+								<li><a href="javascript:goHtUrl('/guide/utisRefTraffic.do')" title="소통정보 레퍼런스">소통정보 레퍼런스</a></li>
+								<li><a href="javascript:goHtUrl('/guide/utisRefIncident.do')" title="돌발정보 레퍼런스">돌발정보 레퍼런스</a></li>
+								<li><a href="javascript:goHtUrl('/guide/utisRefCctv.do')" title="영상정보 레퍼런스">영상정보 레퍼런스</a></li>
+								<li><a href="javascript:goHtUrl('/guide/utisRefSafe.do')" title="안전정보 레퍼런스">교통안전정보 레퍼런스</a></li>
+								<li><a href="javascript:goHtUrl('/guide/utisRefRoadAcc.do')" title="도로위험상황예보 레퍼런스">도로위험상황예보 레퍼런스</a></li>
+								
+								<li><a href="javascript:goHtUrl('/guide/utisRefSig.do')" title="신호 레퍼런스">신호 개방 데이터 레퍼런스</a></li>
+								<li><a href="javascript:goHtUrl('/guide/utisRefTCS.do')" title="TCS 공사정보">TCS 공사정보 레퍼런스</a></li>
+								<li><a href="javascript:goHtsUrl('/guide/newUtisDataWrite.do')" title="개방데이터 신청">개방데이터 신청</a></li>
+							</ul>
+						</li>
+						<li>
+							<a href="javascript:goHtUrl('/center/newHistory.do')" title="센터소개"><i class="icon ic_center"></i> 센터소개</a>
+							<ul class="depth2">
+
+								<li><a href="javascript:goHtUrl('/center/newHistory.do')" title="연혁">연혁</a></li>
+								<li><a href="javascript:goHtUrl('/center/newBusiness.do')" title="주요업무">주요업무</a></li>
+								<li><a href="javascript:goHtUrl('/center/newLocation.do')" title="센터 위치안내">센터 위치안내</a></li>
+								<li><a href="javascript:goHtUrl('/center/newNotice.do')" title="공지사항">공지사항</a></li>
+								<li><a href="javascript:goHtUrl('/center/newUserComment.do')" title="사용자의견">사용자의견</a></li>
+								<li><a href="javascript:goHtUrl('/center/newServiceInfo.do')" title="홈페이지 및 교통알림e 안내">홈페이지 및 <span>교통알림e 안내</span></a></li>
+							</ul>
+						</li>
+					</ul>
+				</div>
+			</div>
+			<!-- //gnb -->
+		</div>
+	</div>
+</header>
+<!-- //header -->
+
+<script type="text/javascript">
+	$(function() {
+		var gnbHr = $('.gnb_area');
+		gnbHr.find('>ul>li>ul').hide();
+		gnbHr.find('>ul>li>a').mouseover(function() {
+			gnbHr.find('>ul>li>ul:visible').slideUp(0).parent('li').removeClass('active');
+			$(this).next('ul:hidden').slideDown(0).parent('li').addClass('active');
+		}).focus(function() {
+			$(this).mouseover();
+		}).end().mouseleave(function() {
+			gnbHr.find('>ul>li>ul').slideUp(0);
+		});
+	});
+</script>
+  <!-- header : end -->
+
+  <!-- container -->
+  <div id="container">
+    <!-- sub_cont -->
+    <div class="mapview_wrap">
+      <h1 class="hide">취약구간안내</h1>
+      <!-- mapview -->
+      <div class="mapview">
+        <!--  map_lnb  -->
+        <div class="map_lnb">
+          <div class="lnbbox">
+            <button onclick="setTimeout(function(){refreshDaumMap();}, 300);" class="btn_lnbclose">
+              <span>닫기</span>
+            </button>
+            <div class="lnb_tabmenu">
+              <ul class="lnb_tabmenu_lst">
+                <li id="g_tab_top_1" class="active" style="display: none;"><a>소통정보</a></li>
+                <li id="g_tab_top_2" class="active" style="display: none;"><a>돌발정보</a></li>
+                <li id="g_tab_top_3" class="active" style="display: none;"><a>CCTV</a></li>
+                <li id="g_tab_top_4" class="active" style="display: none;"><a>교통안전 데이터</a></li>
+                <li id="g_tab_top_5" class="active" style="display: none;"><a>도로위험 상황예보</a></li>
+                <li id="g_tab_top_6" class="active" style="display: none;"><a>취약구간</a></li>
+              </ul>
+            </div>
+            <!-- .tabmenu_contents_wrap s -->
+            <div class="lnb_tabmenu_contents_wrap"><!-- 왼쪽영역 : start -->
+              
+<!-- 돌발상황 검색 -->
+	<div id="g_tab_1" style="display: none">
+		<!-- 소통정보 s -->
+		<div class="lnb_tabmenu_contents active">
+			<h2 class="hide">소통정보</h2>
+			<!--  tab_menu_wrap -->
+			<div class="tab_menu_wrap">
+				<ul class="tab_menu">
+					<li class="active"><a href="#"><span>간편검색</span></a></li>
+					<li><a href="#"><span>지역검색</span></a></li>
+				</ul>
+				<div class="tab_content_box">
+					<!--  간편검색 -->
+					<div class="tab_content active">
+						<h3 class="hide">간편검색</h3>
+						<div class="lnb_searchbox">
+							<form>
+								<fieldset>
+									<legend class="hidden"> 소통정보 간편검색 </legend>
+									<div class="inp_box">
+										<label for="txtSimple">도로명</label>
+										<input type="text" id="txtSimple" name="roadName">
+									</div>
+									<div class="inp_box">
+										<span class="label_title">주요도로</span>
+										<div class="tab_button_box">
+											<a href="#" onclick="listHighway()"
+												class="tab_button"><span>고속도로</span></a> <a href="#"
+												onclick="listUrbanHighway()" class="tab_button"><span>주요도로</span></a>
+										</div>
+									</div>
+									<button type="button" class="btn_search" onclick="searchSimple()">검색</button>
+								</fieldset>
+							</form>
+						</div>
+						
+						<iframe id="ifrmTraffic" name="ifrmTraffic" src="./../traffic/trafficRoad.do?first=1"
+							width="360px" height="540px" title="도로목록">
+						</iframe>
+					</div>
+					<!--  //간편검색 -->
+					<!--  지역검색 -->
+					<div class="tab_content">
+						<h3 class="hide">지역검색</h3>
+						<div class="lnb_searchbox">
+							<form>
+								<fieldset>
+									<legend class="hidden"> 소통정보 지역검색 </legend>
+									<div class="inp_box">
+										<label for="selTrafficSido">대권역</label> <select
+											id="selTrafficSido" onchange="onChangeTrafficSido(this.value);">
+											<option value="">전체</option>
+										</select>
+									</div>
+									<div class="inp_box">
+										<label for="selTrafficSigungu">소권역</label> <select
+											id="selTrafficSigungu">
+											<option value="">전체</option>
+										</select>
+									</div>
+									<div class="inp_box">
+										<label for="selTrafficRoadType">유형</label> <select id="selTrafficRoadType">
+											<option value="1">도로</option>
+											<option value="2">교량/대교</option>
+											<option value="3">터널</option>
+										</select>
+									</div>
+									<div class="inp_box">
+										<input type="text" id="txtTrafficRoadName" name="searchName"
+											title="검색어" class="wp100">
+									</div>
+									<button type="button" class="btn_search" onclick="onClickTrafficSearch()">검색</button>
+								</fieldset>
+							</form>
+						</div>
+						
+						<iframe id="ifrmTrafficDetail" name="ifrmTrafficDetail" src="./../traffic/trafficRoad.do"
+						 width="360px" height="460px" title="소통정보">
+						</iframe> 
+						
+					</div>
+					<!--  //지역검색 -->
+				</div>
+			</div>
+			<!--  //tab_menu_wrap -->
+		</div>
+		<!-- 소통정보 e -->
+		
+		<!-- <div class="sch_form" id="search_traffic">
+			검색 : start
+			<ul class="tab01">
+				<li><a href="#" onclick="javascript:toggleTrafficSubMenu(1)"><img
+						src="/contents/images/tab01_1_on.gif" alt="간편검색선택" id="tab01" /></a></li>
+				<img src="/contents/images/tab01_1_off.gif" alt="간편검색" />
+				<li><a href="#" onclick="javascript:toggleTrafficSubMenu(2)"><img
+						src="/contents/images/tab01_2_off.gif" alt="지역검색" id="tab02" /></a></li>
+				<img src="/contents/images/tab01_2_on.gif" alt="지역검색선택" />
+			</ul>
+			<div class="clear"></div>
+			<div class="inner">
+
+				<form action="" class="form01" id="form1">
+					간편검색폼 : start
+					<fieldset>
+						<legend class="hidden">간편검색</legend>
+						<p class="mb10">
+							<label for="txtSimple">도로명</label> <input type="text"
+								id="txtSimple" class="tbox02" /> <input type="submit"
+								value="검색" class="btn blue"
+								onclick="javascript:searchSimple();return false" />
+						</p>
+						<p>
+							<label>주요도로</label>
+							<button type="button" class="btn lineblue"
+								onclick="javascript:listHighway()">고속도로</button>
+							버튼 선택되고 아래 결과값 나올때 class="btn lineblue onpage"
+							<button type="button" class="btn lineblue"
+								onclick="javascript:listUrbanHighway()">도시고속국도</button>
+							버튼 선택되고 아래 결과값 나올때 class="btn lineblue onpage"
+						</p>
+					</fieldset>
+				</form>
+				//간편검색폼 : end
+
+				<form action="" class="form03" id="form2" style="display: none">
+					지역검색폼 : start
+					<fieldset>
+						<legend class="hidden">지역검색</legend>
+						<p class="mb10">
+							<label for="selTrafficSido">대권역</label> <select
+								id="selTrafficSido" class="selbox" style="width: 110px"
+								onchange="javascript:onChangeTrafficSido(this.value);">
+								<option value="">전체</option>
+							</select>
+						</p>
+						<p class="mb10">
+							<label for="selTrafficSigungu">소권역</label> <select
+								id="selTrafficSigungu" class="selbox" style="width: 110px">
+								<option value="">전체</option>
+							</select> <label for="selTrafficRoadType" class="ml10">유형</label> <select
+								id="selTrafficRoadType" class="selbox" style="width: 80px">
+								<option value="1">도로</option>
+								<option value="2">대교</option>
+								<option value="3">터널</option>
+							</select>
+						</p>
+						<p>
+							<label for="txtTrafficRoadName" class="hidden">도로명</label> <input
+								type="text" id="txtTrafficRoadName" class="tbox04 ml61" /> <input
+								type="submit" value="검색" class="btn blue"
+								onclick="javascript:onClickTrafficSearch();return false" />
+						</p>
+					</fieldset>
+				</form>
+				//지역검색폼 : end
+			</div>
+		</div>
+		//검색 : end -->
+		
+		<!-- 좌측하단 내용보기 -->
+		
+		
+		<!-- //좌측하단 내용보기 -->
+	</div>
+
+	<script type="text/javascript">
+		// $(window).bind('load', onInitTraffic);
+		initTrafficSido();
+		$('#txtTrafficRoadName').keydown(function(event) {
+			if (event.keyCode == '13') {
+				event.preventDefault();
+				onClickTrafficSearch();
+			}
+
+		});
+
+		$('#txtSimple').keydown(function(event) {
+			if (event.keyCode == '13') {
+
+				event.preventDefault();
+				searchSimple();
+			}
+
+		});
+
+		function onInitTraffic() {
+			initTrafficSido();
+		}
+
+		//대권역 콤보박스 데이터 바인딩
+		function initTrafficSido() {
+			const selSido = document.getElementById("selTrafficSido");
+			var url = '/traffic/sido.do';
+
+			$.get(url, function(data) {
+				sido = eval(data);
+
+				for (var i = selSido.options.length - 1; i >= 0; i--) {
+					selSido.options.remove(i);
+				}
+				const op = document.createElement("OPTION");
+				op.value = '';
+				op.text = '전체';
+				selSido.options.add(op);
+
+				const op2 = document.createElement("OPTION");
+				op2.value = '';
+				op2.text = '전체';
+
+				var selSigungu = document.getElementById("selTrafficSigungu");
+				selSigungu.options.add(op2);
+
+				var sidoSize = sido.length;
+				for (var i = 0; i < sidoSize; i++) {
+					const op = document.createElement("OPTION");
+					op.value = sido[i].ADMINCODE;
+					op.text = sido[i].ADMINLOCALDESC;
+					selSido.options.add(op);
+				}
+				selSido.options.selectedIndex = 0;
+			});
+		}
+
+		//소권역 콤보박스 데이터 바인딩
+		function initTrafficSigungu(code) {
+			url = '/traffic/sigungu.do?admincode=' + code;
+
+			$.get(url, function(data) {
+				var sigungu = eval(data);
+				var selSigungu = document.getElementById("selTrafficSigungu");
+
+				for (var i = selSigungu.options.length - 1; i >= 0; i--) {
+					selSigungu.options.remove(i);
+				}
+
+				var op = document.createElement("OPTION");
+				op.value = '';
+				op.text = '전체';
+				selSigungu.options.add(op);
+				var sigunguSize = sigungu.length;
+				for (var i = 0; i < sigunguSize; i++) {
+					var op = document.createElement("OPTION");
+					op.value = sigungu[i].ADMINCODE;
+					op.text = sigungu[i].ADMINCITY;
+					selSigungu.options.add(op);
+				}
+			});
+		}
+
+		//대권역 콤보박스 변경시
+		function onChangeTrafficSido(val) {
+			initTrafficSigungu(val);
+		}
+
+		//검색버튼 클릭
+		function onClickTrafficSearch() {
+
+			resetTrafficMarker();
+			
+			//소권역 링크 정보가 없음
+			var code = document.getElementById("selTrafficSigungu").value;
+			var pcode = document.getElementById("selTrafficSido").value;
+			var sido = document.getElementById("selTrafficSido");
+			var sidoname = sido[sido.selectedIndex].text;
+
+			var roadType = document.getElementById("selTrafficRoadType").value;
+			var roadName = document.getElementById("txtTrafficRoadName").value
+					.trim();
+			if (pcode == '') {
+				var msg = encodeURIComponent('대권역을 선택하여 주십시오');
+				var url = '/traffic/trafficRoad.do';
+				document.getElementById("ifrmTrafficDetail").src = url
+						+ '?msg=' + msg;
+				return;
+			}
+/*
+ 			if (code == ''
+					&& (sidoname.indexOf('특별시') == -1
+							&& sidoname.indexOf('광역시') == -1 && sidoname
+							.indexOf('자치도') == -1)) {
+				var msg = encodeURIComponent('소권역을 선택하여 주십시오');
+				var url = '/traffic/trafficRoad.do';
+				document.getElementById("ifrmTrafficDetail").src = url
+						+ '?msg=' + msg;
+				return;
+			}
+ */
+			if (roadName.indexOf("고속도로") > -1) {
+				code = '';
+			}
+
+			var sType = '2';
+			if (code == '') {
+				code = pcode;
+				sType = '1';
+			}
+			var url = '/traffic/trafficRoad.do?area=' + code + '&pcode='
+					+ pcode + '&roadType=' + roadType + '&roadName='
+					+ encodeURIComponent(roadName) + '&sType=' + sType + '&sidoname=' + sidoname;
+			document.getElementById("ifrmTrafficDetail").src = url;
+		}
+
+		/*도로명 검색*/
+		function searchSimple() {
+			var roadName = $('#txtSimple').val().trim();
+			if (roadName == '') {
+				alert('도로명을 입력하여 주십시오');
+				/* var msg = encodeURIComponent('도로명을 입력하여 주십시오');
+				var url = './../traffic/trafficRoad.do?msg=' + msg;
+				document.getElementById("ifrmTraffic").src = url; */
+				return;
+			}
+
+			var msg = encodeURIComponent(roadName + ' 검색 결과');
+			var url = '/traffic/trafficRoad.do?simple=1&roadName='
+					+ encodeURIComponent(roadName) + '&msg=' + msg;
+			document.getElementById("ifrmTraffic").src = url;
+		}
+
+		/*고속도록 */
+		function listHighway() {
+			resetTrafficMarker();
+			var msg = '전국 고속도로';
+			var url = encodeURI('./../traffic/trafficRoad.do?list=highway&msg=' + msg);
+			document.getElementById("ifrmTraffic").src = url;
+
+			/* $('#imgHighway').attr('src',
+					'./../contents/images/traffic/tab_road01_on.gif');
+			$('#imgUrbanHighway').attr('src',
+					'./../contents/images/traffic/tab_road02_off.gif'); */
+		}
+
+		/*도시고속도로*/
+		function listUrbanHighway() {
+			resetTrafficMarker();
+			var msg = '전국 주요도로';
+			var url = encodeURI('./../traffic/trafficRoad.do?list=urbanhighway&msg=' + msg);
+			document.getElementById("ifrmTraffic").src = url;
+			//$("#ifrmTraffic").contents().find("#traffic_res_list").show();
+
+			/* $('#imgHighway').attr('src',
+					'./../contents/images/traffic/tab_road01_off.gif');
+			$('#imgUrbanHighway').attr('src',
+					'./../contents/images/traffic/tab_road02_on.gif'); */
+		}
+	</script>
+              
+
+<script type="text/javascript" src="/js/trafficInfo/incident/incident.js?ver=5.0"></script>
+
+<div id="g_tab_2" style="display: none">
+  <!-- 돌발정보 -->
+  <div class="lnb_tabmenu_contents active">
+    <h2 class="hide">돌발정보</h2>
+    <div class="lnb_searchbox inci">
+      <form>
+        <fieldset>
+          <legend class="hidden"> 돌발정보 검색 </legend>
+          <div class="inp_box">
+            <label for="selIncidentSido" class="noselect">시/도</label> <select
+              id="selIncidentSido">
+              <option value="">전체</option>
+            </select>
+          </div>
+          <div class="inp_box">
+            <label for="selIncidentSigun" class="noselect">시/군/구</label> <select
+              id="selIncidentSigun">
+              <option value="">전체</option>
+            </select>
+          </div>
+          <div class="inp_box inci">
+            <div class="inci_type_select">
+              <div class="inci_type_label_left"><label class="noselect">돌발 분류</label></div>
+              <div class="inci_type_label_right">
+                <div class="inci_type_div">
+                  <input type="checkbox" class="inci_type_check" id="inci_1"/> <label for="inci_1" class="label_mid noselect">사고</label>
+                  <select class="incident_subtype" id="inci_1_subtype" title="사고 세부유형">
+                    <option value="">전체</option>
+                  </select>
+                </div>
+                <div class="inci_type_div">
+                  <input type="checkbox" class="inci_type_check" id="inci_2"/> <label for="inci_2" class="label_mid noselect">공사</label>
+                  <select class="incident_subtype" id="inci_2_subtype" title="공사 세부유형">
+                    <option value="">전체</option>
+                  </select>
+                </div>
+                <div class="inci_type_div">
+                  <input type="checkbox" class="inci_type_check" id="inci_3"/> <label for="inci_3" class="label_mid noselect">행사</label>
+                  <select class="incident_subtype" id="inci_3_subtype" title="행사 세부유형">
+                    <option value="">전체</option>
+                  </select>
+                </div>
+                <div class="inci_type_div">
+                  <input type="checkbox" class="inci_type_check" id="inci_4"/> <label for="inci_4" class="label_mid noselect">기상</label>
+                  <select class="incident_subtype" id="inci_4_subtype" title="기상 세부유형">
+                    <option value="">전체</option>
+                  </select>
+                </div>
+                <div class="inci_type_div">
+                  <input type="checkbox" class="inci_type_check" id="inci_5"/> <label for="inci_5" class="label_mid noselect">통제</label>
+                  <select class="incident_subtype" id="inci_5_subtype" title="통제 세부유형">
+                    <option value="">전체</option>
+                  </select>
+                </div>
+                <div class="inci_type_div">
+                  <input type="checkbox" class="inci_type_check" id="inci_6"/> <label for="inci_6" class="label_mid noselect">재난</label>
+                  <select class="incident_subtype" id="inci_6_subtype" title="재난 세부유형">
+                    <option value="">전체</option>
+                  </select>
+                </div>
+                <div class="inci_type_div">
+                  <input type="checkbox" class="inci_type_check" id="inci_9"/> <label for="inci_9" class="label_mid noselect">기타</label>
+                  <select class="incident_subtype" id="inci_9_subtype" title="기타 세부유형">
+                    <option value="">전체</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+          <button type="button" onclick="onClickIncidentSearch()"
+            class="btn_search">검색</button>
+        </fieldset>
+      </form>
+    </div>
+    <iframe id="ifrmIncident" name="ifrmIncident" src="./../map/incidentmap.do" width="360px" height="615px"
+      title="돌발상황">
+    </iframe>
+  </div>
+</div>
+
+              
+<div id="g_tab_3" style="display: none">
+    <!-- cctv s -->
+    <div class="lnb_tabmenu_contents active">
+        <h2 class="hide">cctv</h2>
+        <!--  lnb_searchbox  -->
+        <div class="lnb_searchbox">
+            <form action="" id="form3" class="form02">
+                <fieldset>
+                    <legend class="hidden"> CCTV검색</legend>
+                    <div id="cctvView1" class="inp_box">
+                      <span class="label_title">유형</span>
+                      <span class="radiobox">
+                        <input type="radio" id="type01" name="viewType" value="CCTV" checked="checked">
+                        <label for="type01">CCTV정보</label>
+                      </span>
+                      <span class="radiobox">
+                        <input type="radio" id="type02" name="viewType" value="RSE">
+                        <label for="type02">RSE정보</label>
+                      </span>
+                    </div>
+                    <div id="cctvView2" class="inp_box">
+                        <label for="selCctvSido">센터명</label> <select
+                            id="selCctvSido">
+                        <option value="1">선택</option>
+                    </select>
+                    </div>
+                    <div id="cctvView3" class="inp_box">
+                      <label for="txtCctvName">CCTV명</label>
+                      <input type="text" id="txtCctvName" name="txtCctvName">
+                    </div>
+                    <button type="submit" value="검색"
+                            onclick="javascript:onClickCctvSearch();return false;"
+                            class="btn_search">검색
+                    </button>
+                </fieldset>
+            </form>
+
+            <form action="" id="form4" class="form05" style="display: none;">
+                <fieldset>
+                    <legend class="hidden"> RSE검색</legend>
+                    <div class="inp_box">
+                        <span class="label_title">유형</span>
+                      <span class="radiobox">
+                        <input type="radio" id="type03" name="viewType" value="CCTV">
+                        <label for="type03">CCTV정보</label>
+                      </span>
+                      <span class="radiobox">
+                        <input type="radio" id="type04" name="viewType" value="RSE" checked="checked">
+                        <label for="type04">RSE정보</label>
+                      </span>
+                    </div>
+                    <div class="inp_box">
+                        <label for="selRseSido">RSE정보</label> <select
+                            id="selRseSido">
+                        <option value="">전체</option>
+                    </select>
+                    </div>
+                    <button type="submit" value="검색"
+                            onclick="javascript:getMissingRseList();return false;"
+                            class="btn_search">검색
+                    </button>
+                </fieldset>
+            </form>
+
+        </div>
+
+        <!--  //lnb_searchbox  -->
+
+        <iframe id="ifrmCctv" src="./../traffic/cctvList.do?first=true"
+                marginheight="0" marginwidth="0" frameborder="0" width="100%"
+                style="overflow: hidden; height: 620px;" title="CCTV"></iframe>
+
+        <div class="data_box_wrap" id="rselist" style="display: none;">
+            <div class="data-box">
+                <ul class="road_result_list02">
+                    <li>
+                        <div class="result_box">
+                            <p>검색해주세요.</p>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+    // $(window).bind('load', onInitCctv);
+    //
+    // function onInitCctv() {
+    //     initCctvSido();
+    // }
+    initCctvSido();
+    //대권역 콤보박스 데이터 바인딩
+    function initCctvSido() {
+        //191106 조병조 수정 -- 하드코딩 -> CENTER테이블 데이터 조회로 변경....
+        var url = '/traffic/getCctvCenterList.do';
+        var result;
+        var centerList = [];
+        var resultSize;
+        var len = $("#selCctvSido option").length;
+
+        for (var i = len - 1; i >= 0; i--) {
+            $("#selCctvSido option:first").remove();
+        }
+        //var sido = document.getElementById("selCctvSido");
+        $.get(url, function (data) {
+            result = eval(data);
+            resultSize = result.length;
+            for (var i = 0; i < resultSize; i++) {
+                centerList.push([result[i].CENTERNAME, result[i].CENTERID
+                ]); //
+            }
+            var centerListSize = centerList.length;
+            for (var i = 0; i < centerListSize; i++) {
+
+                $("#selCctvSido").append("<option value='" + centerList[i][1] + "'>" + centerList[i][0] + "</option>");
+            }
+            initSido("selRseSido");
+        });
+    }
+
+    //검색버튼 클릭
+    function onClickCctvSearch() {
+
+        rsaNone()
+        var code = document.getElementById("selCctvSido").value;
+        var name = document.getElementById("txtCctvName").value;
+        var url = './../traffic/cctvList.do?area=' + code + '&cctvname=' + name;
+        document.getElementById("ifrmCctv").src = url;
+    }
+
+    $("input[name='viewType']").on("click", function () {
+        var selectVal = $(this).val();
+
+        if (selectVal == 'CCTV') {
+            //mapResize();
+            $("#type01").prop('checked', true);
+            $("#cctvView1").show();
+            $("#cctvView2").show();
+            $("#cctvView3").show();
+            $("#resView").hide();
+            $("#rselist").hide();
+            $("#ifrmCctv").show();
+            $("#form4").hide();
+            $("#form3").show();
+
+            //cctv.layer.visible = true;
+            //cctv.layer.setVisibility(false);
+            //rse.layer.visible = false;
+            //rse.layer.setVisibility(false);
+
+            //cctv.displayCCTV();
+            //rse.hideRSE();
+
+            //onUpdateLayerToggleButton();
+            //removeFlag(IconType.IconGoto);
+            //mapResize();
+
+        } else if (selectVal == 'RSE') {
+
+            //mapResize();
+            $("#type04").prop('checked', true);
+            $("#resView").show();
+            $("#cctvView1").show();
+            $("#cctvView2").hide();
+            $("#cctvView3").hide();
+            $("#ifrmCctv").hide();
+            $("#rselist").show();
+            $("#form4").show();
+            $("#form3").hide();
+
+            // cctv.layer.visible = false;
+            // cctv.layer.setVisibility(false);
+
+            // rse.layer.visible = true;
+            // rse.layer.setVisibility(true);
+            //
+            // cctv.hideCCTV();
+            // rse.displayRSE();
+            //
+            // removeFlag(IconType.IconGoto);
+            // if (map.zoom < 7)
+            //     map.zoomTo(7);
+            //
+            // onUpdateLayerToggleButton();
+            // mapResize();
+        }
+    });
+</script>
+              
+<div id="g_tab_4" style="display:none;" >
+<!-- 교통안전 데이터 s  -->
+    <div class="lnb_tabmenu_contents active">
+      <h2 class="hide">교통안전 데이터</h2>
+      <!--  lnb_searchbox -->
+      <div class="lnb_searchbox">
+        <form>
+          <fieldset>
+            <legend class="hidden"> 교통안전정보검색 </legend>
+            <div class="inp_box">
+              <label for="selDangersido33">지역</label> <select
+                id="selDangersido33">
+                <option value="">전체</option>
+              </select>
+            </div>
+            <div class="inp_box">
+              <label for="cate0133">대분류</label> <select id="cate0133"
+                class="selbox" onchange="javascript:searchCateList02()">
+                <option value="">전체</option>
+              </select>
+            </div>
+            <div class="inp_box">
+              <label for="cate0233">중분류</label> <select id="cate0233"
+                class="selbox" onchange="javascript:searchCateList03()">
+                <option value="">전체</option>
+              </select>
+            </div>
+            <div class="inp_box">
+              <label for="cate0333">세부항목</label> <select id="cate0333">
+                <option value="">전체</option>
+              </select>
+            </div>
+            <button type="button" onclick="javascript:onClickDangerSearch();return false;" class="btn_search">검색</button>
+          </fieldset>
+        </form>
+      </div>
+
+      <iframe id="ifrmDanger" src="./../map/dangermap.do" marginheight="0" marginwidth="0" frameborder="0" width="100%" height="600px" style="overflow:hidden;" title="위험구간"></iframe>
+
+    </div>
+</div>
+
+<script type="text/javascript">
+
+  $(document).ready(function() {
+    initDangerSido();
+    initDangerCate01();
+    toggleDangerButton();
+  });
+  //대권역 콤보박스 데이터 바인딩
+  function initDangerSido(){
+    var selSido = document.getElementById("selDangersido33");
+    var url = './../traffic/searchSidoList.do';
+    var areaTemp = "null";
+
+    $.get(url, function(data){
+      sido = eval(data);
+
+      for(var i = selSido.options.length-1; i >= 0 ; i--){
+        selSido.options.remove(i);
+      }
+      var op = document.createElement("OPTION");
+      op.value = '';
+      op.text = '전체';
+      selSido.options.add(op);
+      var sidoSize = sido.length;
+      for(var i = 0; i < sidoSize; i++){
+        var op = document.createElement("OPTION");
+        
+        if(sido[i].SIDO_CODE == '42' || sido[i].SIDO_NM == '강원도'){
+          op.value = '51';
+          op.text = '강원특별자치도';
+        } else {
+          op.value = sido[i].SIDO_CODE;
+          op.text = sido[i].SIDO_NM;
+        }
+        selSido.options.add(op);
+      }
+
+      if(areaTemp == '' || areaTemp == null || areaTemp == 'null'){
+        areaTemp = '';
+      }
+      $('#selDangersido33').val(areaTemp);
+    });
+
+
+  }
+
+  function initDangerCate01(){
+    var cate01 = document.getElementById("cate0133");
+    var url = '/tsdms/searchCateList01.do';
+
+    $.get(url, function(data){
+      cate = eval(data);
+
+      for(var i = cate01.options.length-1; i >= 0 ; i--){
+        cate01.options.remove(i);
+      }
+      var op = document.createElement("OPTION");
+      op.value = '';
+      op.text = '전체';
+      cate01.options.add(op);
+      var cateSize = cate.length;
+      for(var i = 0; i < cateSize; i++){
+        var op = document.createElement("OPTION");
+        op.value = cate[i].L_CD;
+        op.text = cate[i].L_CD_NM;
+        cate01.options.add(op);
+      }
+      cate01.options.selectedIndex = 0;
+
+    });
+  }
+
+  function searchCateList02(){
+    var cate02 = document.getElementById("cate0233");
+    var url = '/tsdms/searchCateList02.do';
+    var cate01 = $("#cate0133").val();
+    var params = {'L_CD': cate01};
+
+    $.get(url, params, function(data){
+      cate = eval(data);
+
+      for(var i = cate02.options.length-1; i >= 0 ; i--){
+        cate02.options.remove(i);
+      }
+      var op = document.createElement("OPTION");
+      op.value = '';
+      op.text = '전체';
+      cate02.options.add(op);
+      var cateSize = cate.length;
+      for(var i = 0; i < cateSize; i++){
+        var op = document.createElement("OPTION");
+        op.value = cate[i].M_CD;
+        op.text = cate[i].M_CD_NM;
+        cate02.options.add(op);
+      }
+      cate02.options.selectedIndex = 0;
+    });
+  }
+
+  function searchCateList03(){
+    var cate03 = document.getElementById("cate0333");
+    var url = '/tsdms/searchCateList03.do';
+    var cate02 = $("#cate0233").val();
+    var params = {'M_CD': cate02.trim()};
+
+    $.get(url, params, function(data){
+      cate = eval(data);
+
+      for(var i=cate03.options.length-1; i >= 0 ; i--){
+        cate03.options.remove(i);
+      }
+      var op = document.createElement("OPTION");
+      op.value = '';
+      op.text = '전체';
+      cate03.options.add(op);
+      var cateSize = cate.length;
+      for(var i = 0; i < cateSize; i++){
+        var op = document.createElement("OPTION");
+        op.value = cate[i].S_CD.trim();
+        op.text = cate[i].S_CD_NM.trim();
+        cate03.options.add(op);
+      }
+      cate03.options.selectedIndex = 0;
+    });
+  }
+
+  //검색버튼 클릭
+  function onClickDangerSearch(){
+
+    moveEndStop = true;
+
+    clearAllMarkers();
+
+    var code = document.getElementById("selDangersido33").value;
+    var cate01 = document.getElementById("cate0133").value;
+    var cate02 = document.getElementById("cate0233").value;
+    var cate03 = document.getElementById("cate0333").value;
+
+    code = code.substring(0,2);
+
+    if(cate01 == 'SF1' || cate01 == 'SF3'){
+      if(code == '51') {
+        code = '42';
+      } else if(code == '52'){
+    	  code = '45';
+      }
+    }
+    
+    //지역 전체 검색 불가.
+    if(code == ''){
+      alert('지역을 검색해주세요.');
+      return;
+    }else{
+      //2015.09.04 추가. LJW_start
+      //선택된 지역으로 중심좌표 이동.
+      var addr = areaCode.isAreaName(document.getElementById("selDangersido33").value);
+      var xyLevel = areaCode.getAreaMbr(addr);
+
+      setCenter(xyLevel.x, xyLevel.y, SAFE_VIEW_LEVEL);
+    }
+
+    var address = "";
+
+     if(code != ''){
+      address = encodeURIComponent(code);
+    }
+
+    var poiTemp = "";
+    if(cate03 != '' && cate03 != '-%20%20%20%20%20%20'){//세부항목까지 선택시
+      if(cate03 == 'SF20000'){
+        poiTemp = 'poi6';
+      }else if(cate03 == 'SF20001'){
+        poiTemp = 'poi7';
+      }else if(cate03 == 'SF20002'){
+        poiTemp = 'poi8';
+      }else if(cate03 == 'SF20100'){//어린이
+        poiTemp = 'poi9';
+      }else if(cate03 == 'SF20101'){//노인
+        poiTemp = 'poi10';
+      }else if(cate03 == 'SF20102'){//장애인
+        poiTemp = 'poi11';
+      }else if(cate03 == 'SF20103'){//기타, 주취자
+        poiTemp = 'poi12';
+      }else if(cate03 == 'SF20200'){//중앙선침범
+        poiTemp = 'poi13';
+      }else if(cate03 == 'SF20201'){//신호위반
+        poiTemp = 'poi14';
+      }else if(cate03 == 'SF20202'){//안전거리미확보
+        poiTemp = 'poi15';
+      }else if(cate03 == 'SF20203'){//교차로운행방법위반
+        poiTemp = 'poi16';
+      }else if(cate03 == 'SF20204'){//과속
+        poiTemp = 'poi17';
+      }else if(cate03 == 'SF20205'){//기타
+        poiTemp = 'poi18';
+      }else if(cate03 == 'SF20300'){//합류도로(좌)
+        poiTemp = 'poi19';
+      }else if(cate03 == 'SF20301'){//합류도로(우)
+        poiTemp = 'poi20';
+      }else if(cate03 == 'SF20302'){//급커브
+        poiTemp = 'poi21';
+      }else if(cate03 == 'SF20303'){//철길건널목
+        poiTemp = 'poi22';
+      }else if(cate03 == 'SF20304'){//급경사
+        poiTemp = 'poi23';
+      }else if(cate03 == 'SF20305'){//도로폭좁아짐
+        poiTemp = 'poi24';
+      }else if(cate03 == 'SF20306'){//미끄러운도로
+        poiTemp = 'poi25';
+      }else if(cate03 == 'SF20307'){//추락
+        poiTemp = 'poi26';
+      }else if(cate03 == 'SF20308'){//낙석도로
+        poiTemp = 'poi27';
+      }else if(cate03 == 'SF20309'){//침수
+        poiTemp = 'poi28';
+      }else if(cate03 == 'SF20310'){//기상-비
+        poiTemp = 'poi29';
+      }else if(cate03 == 'SF20311'){//기상-눈
+        poiTemp = 'poi30';
+      }else if(cate03 == 'SF20312'){//기상-안개
+        poiTemp = 'poi59';
+      }else if(cate03 == 'SF20313'){//기상-결빙
+        poiTemp = 'poi60';
+      }else if(cate03 == 'SF20314'){//기타
+        poiTemp = 'poi31';
+      }else if(cate03 == 'SF20315'){//적치장소
+        poiTemp = 'poi61';
+      }else if(cate03 == 'SF20316'){//자전거 위험 도로
+        poiTemp = 'poi62';
+      }else if(cate03 == 'SF20317'){//교량, 대교
+        poiTemp = 'poi63';
+      }else if(cate03 == 'SF20318'){//터널
+        poiTemp = 'poi64';
+      }else if(cate03 == 'SF20319'){//지하차도
+        poiTemp = 'poi65';
+      }
+    }else if(cate02 != ''){//중분류까지 선택시
+      if(cate02 == 'SF100'){//무단횡단
+        poiTemp = 'poi1';
+      }else if(cate02 == 'SF101'){//보행어린이
+        poiTemp = 'poi2';
+      }else if(cate02 == 'SF102'){//스쿨존
+        poiTemp = 'poi3';
+      }else if(cate02 == 'SF103'){//보행노인
+        poiTemp = 'poi4';
+      }else if(cate02 == 'SF104'){//자전거
+        poiTemp = 'poi5';
+      }else if(cate02 == 'SF200'){//차종별
+        poiTemp = 'poi6,poi7,poi8';
+      }else if(cate02 == 'SF201'){//보행자별
+        poiTemp = 'poi9,poi10,poi11,poi12';
+      }else if(cate02 == 'SF202'){//법규위반별
+        poiTemp = 'poi13,poi14,poi15,poi16,poi17,poi18';
+      }else if(cate02 == 'SF203'){//도로환경별
+        poiTemp = 'poi19,poi20,poi21,poi22,poi23,poi24,poi25,poi26,poi27,poi28,poi29,poi30,poi31,poi59,poi60,poi61,poi62,poi63,poi64,poi65';
+      }else if(cate02 == 'SF300'){//어린이보호구역
+        poiTemp = 'poi32';
+      }else if(cate02 == 'SF301'){//노인보호구역
+        poiTemp = 'poi33';
+      }else if(cate02 == 'SF302'){//장애인보호구역
+        poiTemp = 'poi34';
+      }
+    }else if(cate01 != ''){//대분류까지 선택시
+      if(cate01 == 'SF1'){//TASS
+        poiTemp = 'poi1,poi2,poi3,poi4,poi5';
+      }else if(cate01 == 'SF2'){//위험요소
+        poiTemp = 'poi6,poi7,poi8,poi9,poi10,poi11,poi12,poi13,poi14,poi15,poi16,poi17,poi18,poi19,poi20,poi21,poi22,poi23,poi24,poi25';
+        poiTemp += ',poi26,poi27,poi28,poi29,poi30,poi31,poi59,poi60,poi61,poi62,poi63,poi64,poi65';
+      }else if(cate01 == 'SF3'){//보호구역
+        poiTemp = 'poi32,poi33,poi34';
+      }
+    }else{//아무것도 선택 안했을시
+      poiTemp = 'poi1,poi2,poi3,poi4,poi5,poi6,poi7,poi8,poi9,poi10,poi11,poi12,poi13,poi14,poi15,poi16,poi17,poi18,poi19,poi20,poi21,poi22';
+      poiTemp += ',poi23,poi24,poi25,poi26,poi27,poi28,poi29,poi30,poi31,poi32,poi33,poi35,poi60,poi61,poi63,poi64,poi65';
+    }
+
+    var safeViewList = poiTemp.split(',');
+    
+    $("#toggleSafe").addClass("on");
+    isViewSafeMarker = true;
+    setCookie('safeViewList', safeViewList);
+    mapViewRoadSafeList();
+    
+    var url = encodeURI('/tsdms/dangerSearch.do?area=' + code + '&L_CD=' + cate01 + '&M_CD=' + cate02 + '&S_CD=' + cate03);
+
+    document.getElementById("ifrmDanger").src = url;
+  }
+</script>
+              ﻿﻿
+
+<div id="g_tab_5" style="display: none">
+  <!-- 도로위험 상황예보  s -->
+  <div class="lnb_tabmenu_contents active">
+    <h2 class="hide">도로위험 상황예보</h2>
+    <div class="lnb_searchbox roaddanger">
+      <form>
+        <fieldset>
+          <legend class="hidden"> 교통안전정보검색 </legend>
+          <div class="inp_box">
+            <label for="roadDangersido">지역</label><select
+              id="roadDangersido"
+              onChange="javascript:roadDangerSiGuGun();">
+              <option value="">전체</option>
+            </select>
+          </div>
+          <div class="inp_box">
+            <select id="roadDangersido02" title="시군구 선택">
+              <option value="">전체</option>
+            </select>
+          </div>
+          <button type="button" class="btn_search"
+            onclick="onClickRoadDangerSearch()">검색</button>
+        </fieldset>
+      </form>
+    </div>
+    <iframe id="ifrmRoadDanger" name="ifrmRoadDanger"
+      src="/map/roadDangermap.do?roadDanger=true" width="360px"
+      height="625px" title="위험구간"> </iframe>
+  </div>
+</div>
+
+<script type="text/javascript">
+	$(document).ready(function() {
+		initRoadDangerSido();
+		onClickRoadDangerSearch();
+	});
+
+	function viewData(){
+		location.href = "/center/newNoticeRead.do?id=8522&pg=1";
+	}
+	
+	function videoStart(a){
+		if(a == 'roadDanger'){
+			$('#ifrmRoadDanger').attr("src", "/map/roadDangermap.do?roadDanger=true");
+		}else{
+			$('#ifrmRoadDanger').attr("src", "/map/roadDangermap.do?roadDanger=false");
+		}
+	}
+	//대권역 콤보박스 데이터 바인딩
+	function initRoadDangerSido(){  
+		var selSido = document.getElementById("roadDangersido");
+		var url = './../traffic/searchSidoList.do';
+		var areaTemp = "null";
+
+		$.get(url, function(data) {
+			sido = eval(data);
+			for (var i = selSido.options.length - 1; i >= 0; i--) {
+				selSido.options.remove(i);
+			}
+			var op = document.createElement("OPTION");
+			op.value = '';
+			op.text = '전체';
+			selSido.options.add(op);
+			var sidoSize = sido.length;
+			for (var i = 0; i < sidoSize; i++) {
+				var op = document.createElement("OPTION");
+				if(sido[i].SIDO_CODE == '42' || sido[i].SIDO_NM == '강원도'){
+          op.value = '51';
+          op.text = '강원특별자치도';
+        } else {
+          op.value = sido[i].SIDO_CODE;
+          op.text = sido[i].SIDO_NM;
+        }
+				selSido.options.add(op);
+			}
+			if (areaTemp == '' || areaTemp == null || areaTemp == 'null') {
+				areaTemp = '';
+			}
+			$('#roadDangersido').val(areaTemp);
+		});
+
+	}
+
+	function roadDangerSiGuGun() {
+		var sido = $('#roadDangersido').val();
+		var url = './../traffic/searchGugunList.do';
+		var params = {
+			'SIDO_CODE' : sido
+		};
+		var temp = "<option value=\"\">전체</option>";
+		var selGugun = document.getElementById("roadDangersido02");
+		$.get(url, params, function(data) {
+			$('#roadDangersido02').empty();
+			gugun = eval(data);
+			var gugunSize = gugun.length;
+			var op = document.createElement("OPTION");
+			op.value = '';
+			op.text = '전체';
+			selGugun.options.add(op);
+			for (var i = 0; i < gugunSize; i++) {
+				op = document.createElement("OPTION");
+				op.value = gugun[i].GUGUN_CODE;
+				op.text = gugun[i].GUGUN_NM;
+				selGugun.options.add(op);
+			}
+		});
+		temp = "<option value=\"\">전체</option>";
+		$('#roadDangersido03').html(temp);
+	}
+
+	function roadDangerDong() {
+		var sido = $('#roadDangersido').val();
+		var sigugun = $('#roadDangersido02').val();
+		var url = './../traffic/siDong.do';
+		var params = {
+			'gugunNm' : sigugun,
+			'sidoNm' : sido
+		};
+		var temp = "<option value=\"\">전체</option>";
+		$.get(url, params, function(data) {
+			cate = eval(data);
+			var cateSize = cate.length;
+			for (var i = 0; i < cateSize; i++) {
+				temp += "<option value=\""+ cate[i].BDONG_NM +"\">" + cate[i].BDONG_NM + "</option>";
+			}
+			$('#roadDangersido03').html(temp);
+		});
+	}
+
+	function initRoadDangerCate01() {
+		var cate01 = document.getElementById("roadCate01");
+		var url = '/tsdms/searchRoadCateList01.do';
+
+		$.get(url, function(data) {
+			cate = eval(data);
+
+			for (var i = cate01.options.length - 1; i >= 0; i--) {
+				cate01.options.remove(i);
+			}
+			var op = document.createElement("OPTION");
+			op.value = '';
+			op.text = '전체';
+			cate01.options.add(op);
+			var cateSize = cate.length;
+			for (var i = 0; i < cateSize; i++) {
+				var op = document.createElement("OPTION");
+				op.value = cate[i].L_CD;
+				op.text = cate[i].L_CD_NM;
+				cate01.options.add(op);
+			}
+			cate01.options.selectedIndex = 0;
+		});
+	}
+
+	function searchRoadCateList02() {
+		var cate02 = document.getElementById("roadCate02");
+		var url = '/tsdms/searchRoadCateList02.do';
+		var cate01 = $("#roadCate01").val();
+		var cate01Name = $('#roadCate01 option:selected').text();
+
+		var flag = "";
+		if (cate01 == 'SF2') {
+			if (cate01Name == '기상안전') {
+				flag = '1';
+			} else {
+				flag = '2';
+			}
+		}
+		var params = {
+			'L_CD' : cate01,
+			'flag' : flag
+		};
+		$.get(url, params, function(data) {
+			cate = eval(data);
+
+			for (var i = cate02.options.length - 1; i >= 0; i--) {
+				cate02.options.remove(i);
+			}
+			var op = document.createElement("OPTION");
+			op.value = '';
+			op.text = '전체';
+			cate02.options.add(op);
+			var cateSize = cate.length;
+			for (var i = 0; i < cateSize; i++) {
+				var op = document.createElement("OPTION");
+				op.value = cate[i].M_CD;
+				op.text = cate[i].M_CD_NM;
+				cate02.options.add(op);
+			}
+			cate02.options.selectedIndex = 0;
+		});
+		var temp = "<option value=\"\">전체</option>";
+		$('#roadCate03').html(temp);
+	}
+
+	function searchRoadCateList03() {
+		var cate03 = document.getElementById("roadCate03");
+		var url = '/tsdms/searchRoadCateList03.do';
+		var cate01 = $("#roadCate01").val();
+		var cate01Name = $('#roadCate01 option:selected').text();
+
+		var cate02 = $("#roadCate02").val();
+		var cate02Name = $('#roadCate02 option:selected').text();
+
+		var flag = "";
+		if (cate01 == 'SF2') {
+			if (cate01Name == '기상안전') {
+				flag = '1';
+			} else {
+				flag = '2';
+			}
+		}
+		var params = {
+			'M_CD' : cate02,
+			'flag' : flag
+		};
+
+		$.get(url, params, function(data) {
+			cate = eval(data);
+
+			for (var i = cate03.options.length - 1; i >= 0; i--) {
+				cate03.options.remove(i);
+			}
+			var op = document.createElement("OPTION");
+			op.value = '';
+			op.text = '전체';
+			cate03.options.add(op);
+			var cateSize = cate.length;
+			for (var i = 0; i < cateSize; i++) {
+				var op = document.createElement("OPTION");
+				op.value = cate[i].S_CD;
+				op.text = cate[i].S_CD_NM;
+				cate03.options.add(op);
+			}
+			cate03.options.selectedIndex = 0;
+		});
+	}
+
+	function moveMapToAddress2() {
+		// 주소로 좌표 가져오기
+
+		if ($('#roadDangersido03').val() == '') {
+			alert('동을 선택해 주세요.');
+			return;
+		}
+
+		// 구주소
+		var addressFlag = 'F01';
+		var city_do = $('#roadDangersido').val();
+		var gu_gun = $('#roadDangersido02').val();
+		var dong = $('#roadDangersido03').val();
+
+		var xy = getWgsFromAddress(city_do, gu_gun, dong, "", addressFlag);
+	}
+
+	//검색버튼 클릭
+	function onClickRoadDangerSearch() {
+		moveEndStop = true;
+		//시
+		var sido = $('#roadDangersido').val();
+		//군, 구
+		var gugun = $('#roadDangersido02').val();
+
+		var url = '/tsdms/roadDangerSearch.do?sido=' + sido + '&gugun=' + gugun;
+
+		document.getElementById("ifrmRoadDanger").src = encodeURI(url);
+
+		$('#excelDown').show();
+
+	}
+</script>
+              
+<div id="g_tab_6" style="display: none">
+  <div class="lnb_tabmenu_contents active" style="position: absolute;">
+    <h2 class="hide">취약구간</h2>
+    <!--  lnb_searchbox  -->
+    <div class="lnb_searchbox">
+      <form>
+        <fieldset>
+          <legend class="hidden"> 취약구간검색 </legend>
+          <div class="inp_box">
+            <label for="weakType">명칭</label> <select id="weakType" name="weakType">
+              <option value="">전체</option>
+              <option value="D">교량, 대교</option>
+              <option value="T">터널</option>
+              <option value="U">지하차도</option>
+            </select>
+          </div>
+          <div class="inp_box">
+            <label for="weakName">터널교량명</label> <input type="text"
+              id="weakName" name="weakName">
+          </div>
+          <button type="button" class="btn_search" onclick="getWeakInfo();">검색</button>
+        </fieldset>
+      </form>
+    </div>
+    <!-- //lnb_searchbox  -->
+    <!-- data_box_wrap -->
+    <div class="data_box_wrap">
+      <!-- <div class="data_info">
+        현재 페이지 <em id="weakCount">0</em>건
+      </div> -->
+      <div class="data-box">
+        <div class="tb_basic">
+          <div class="scroll" style="max-height: 360px;">
+            <table>
+              <caption>검색결과</caption>
+              <colgroup>
+                <col style="width: 45px">
+                <col style="width: 130px">
+                <col style="width: *">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>번호</th>
+                  <th>터널명</th>
+                  <th>도로명</th>
+                </tr>
+              </thead>
+              <tbody id="weakInfoList"></tbody>
+            </table>
+            <div id="pagingDiv" class="paginationMap" style="text-align: center;margin-top: 10px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- //data_box_wrap -->
+    <div class="infobox_wrap">
+      <h3>이용안내</h3>
+      <p>취약구간안내서비스는 터널과 대교 등과 같이 1차 사고가 발생 할 경우, 2차 대형사고가 발생 할 수 있는 구간의
+        상세정보를 신속히 안내하여, 2차 사고 방지 및 신속한 사고처리가 가능하도록 안내하는 서비스입니다.</p>
+    </div>
+  </div>
+  <!-- 취약구간 e -->
+</div>
+<style type="text/css">
+.weakList:hover {
+  background-color: rgba(184, 229, 247, 0.18);
+}
+
+.onpage {
+  font-weight: bold;
+}
+</style>
+<script type="text/javascript">
+var weak_position;
+var radius = 300; // 취약구간 인근 범위
+$(function() {
+  getWeakInfo_default();
+});
+
+$('#weakName').keydown(function(event) {
+  if (event.keyCode == '13') {
+    event.preventDefault();
+    getWeakInfo();
+  }
+});
+
+//서브페이지 취약구간 안내 (디폴트)
+function getWeakInfo_default() {
+
+  var weakNames = "";
+  var url = '/tsdms/weakIncidentList.do?type=1';
+  $.get(url, function(xml) {
+    $(xml).find("list").each(function(){
+      var LINK_ID = $(this).find("LINK_ID").text();
+      var LOCATION_DATA_X = $(this).find("LOCATION_DATA_X").text();
+      var LOCATION_DATA_Y = $(this).find("LOCATION_DATA_Y").text();
+      var VUL_NAME = $(this).find("VUL_NAME").text();
+      var VUL_GEOM = $(this).find("VUL_GEOM").text();
+      var NEAR_IC = $(this).find("NEAR_IC").text();
+      var ROAD = $(this).find("ROAD").text();
+      var INCIDENT_ID = $(this).find("INCIDENT_ID").text();
+      var S_CD = $(this).find("S_CD").text();
+
+      var minX=500, minY=500, maxX=0, maxY=0;
+      var incidentPosition = new daum.maps.LatLng(LOCATION_DATA_Y, LOCATION_DATA_X);
+      var weakPosition;
+      var points = [];
+      var ss = VUL_GEOM.substring(9,
+          VUL_GEOM.length - 2);
+      var sp = ss.split(",");
+      var spLen = sp.length;
+
+      for (var i = 0; i < spLen; i++) {
+        var temp = sp[i].split(" ");
+        var point = new Object();
+        point.x = temp[0];
+        point.y = temp[1];
+        points.push(point);
+
+        minX = (temp[0] < minX) ? temp[0] : minX;
+        minY = (temp[1] < minY) ? temp[1] : minY;
+        maxX = (temp[0] > maxX) ? temp[0] : maxX;
+        maxY = (temp[1] > maxY) ? temp[1] : maxY;
+      }
+
+      var weakPosition = centroid(points);
+      var sw = new daum.maps.LatLng(maxY, minX),
+          ne = new daum.maps.LatLng(minY, maxX);
+      var bounds = new daum.maps.LatLngBounds(sw, ne);
+
+      if(bounds.contain(incidentPosition)){
+        var weakIncident = new Object();
+        weakIncident.name = VUL_NAME;
+
+        var str = "'" + weakIncident.name + "',";
+        weakNames += str;
+
+        weakIncident.ic = NEAR_IC;
+        weakIncident.road = ROAD;
+        weakIncident.x = weakPosition.getLng();
+        weakIncident.y = weakPosition.getLat();
+        weakIncidentList.push(weakIncident);
+      }
+    });
+
+    /////////////취약구간 적용로직 작성
+    var weakHtml = "";
+    if(weakIncidentList.length > 0){
+      var url = "/etc/getWeakInfoList.do";
+      var param = "&pageNo=1";
+      param += "&rowsPerPage=10";
+      weakNames = weakNames.substring(0, weakNames.length-1);
+      param += "&weakNames=" + weakNames;
+
+      requestService(url, param, getWeakInfoCallback_default);
+    }else {
+      weakHtml += "<tr>";
+      weakHtml += "<td class='th_01' colspan='3' style='height:45px;''>취약구간에 사고없음</td>";
+      weakHtml += "</tr>";
+    }
+
+    $("#weakInfoList").html(weakHtml);
+  });
+}
+
+/***********************************************************************
+ * 취약구간 조회
+ ***********************************************************************/
+function getWeakInfo(pageNo) {
+
+  if (!pageNo) {
+    pageNo = 1;
+  }
+
+  var rowsPerPage = "10";
+  var weakType = $("#weakType").val();
+  var weakName = $("#weakName").val();
+
+  var url = "/etc/getWeakInfoList.do";
+  var param = "&pageNo=" + pageNo;
+  param += "&rowsPerPage=" + rowsPerPage;
+  param += "&weakType=" + weakType;
+  param += "&weakName=" + weakName;
+
+  requestService(url, param, getWeakInfoCallback);
+}
+
+/***********************************************************************
+ * 취약구간 조회 - callback
+ ***********************************************************************/
+function getWeakInfoCallback_default(xml) {
+	setWeakInfo(xml, 'moveWeakIncident')
+}
+
+function getWeakInfoCallback(xml) {
+	setWeakInfo(xml, 'moveWeak')
+}
+
+function setWeakInfo(xml, funcStr){
+  var weakHtml = "";
+  var cnt = 1;
+  var totalRows = 0;
+  var length = $(xml).find("list").length;
+  if (length > 0) {
+    totalRows = $(xml).find("pageInfo").first().find("totalRows").text();
+    $("#weakCount").text((length - 1));
+    $(xml).find("list").each(
+      function() {
+        if (cnt < length) {
+          var ROW_NUM = $(this).find("ROW_NUM")
+              .text();
+          var VUL_ID = $(this).find("VUL_ID").text();
+          var VUL_NAME = $(this).find("VUL_NAME")
+              .text();
+          var SAFEDATA_ID = $(this).find(
+              "SAFEDATA_ID").text();
+          var L_CD = $(this).find("L_CD").text();
+          var M_CD = $(this).find("M_CD").text();
+          var S_CD = $(this).find("S_CD").text();
+          var L_CD_NM = $(this).find("L_CD_NM")
+              .text();
+          var M_CD_NM = $(this).find("M_CD_NM")
+              .text();
+          var LOCATION_DATA = $(this).find(
+              "LOCATION_DATA").text();
+          var ADDRESS_JIBUN = $(this).find(
+              "ADDRESS_JIBUN").text();
+          var ADDRESS_NEW = $(this).find(
+              "ADDRESS_NEW").text();
+          var IMG = $(this).find("IMG").text();
+          var VIEW_YN = $(this).find("VIEW_YN")
+              .text();
+          var XMIN = $(this).find("XMIN").text();
+          var YMIN = $(this).find("YMIN").text();
+          var XMAX = $(this).find("XMAX").text();
+          var YMAX = $(this).find("YMAX").text();
+          var type = "TP2";
+          var _M_OBJ = new Object();
+          _M_OBJ.SAFEDATA_ID = SAFEDATA_ID;
+          _M_OBJ.L_CD = L_CD;
+          _M_OBJ.M_CD = M_CD;
+          _M_OBJ.S_CD = S_CD;
+          _M_OBJ.L_CD_NM = L_CD_NM;
+          _M_OBJ.M_CD_NM = M_CD_NM;
+          _M_OBJ.LOCATION_DATA = LOCATION_DATA;
+          _M_OBJ.ADDRESS_JIBUN = ADDRESS_JIBUN;
+          _M_OBJ.ADDRESS_NEW = ADDRESS_NEW;
+          _M_OBJ.IMG = IMG;
+          _M_OBJ.VIEW_YN = VIEW_YN;
+          _M_OBJ.type = type;
+
+          var points = [];
+          var position;
+          var ss = LOCATION_DATA.substring(9,
+              LOCATION_DATA.length - 2);
+          var sp = ss.split(',');
+          var spSize = sp.length;
+
+          for (var i = 0; i < spSize; i++) {
+            var temp = sp[i].split(' ');
+            var point = new Object();
+                point.x = temp[0];
+                point.y = temp[1];
+                points.push(point);
+          }
+          
+          position = new daum.maps.LatLng(YMIN, XMIN);
+          var position_max = new daum.maps.LatLng(YMAX,XMAX);
+          var x = position.getLng(),
+          y = position.getLat();
+
+          var x_max = position_max.getLng(),
+          y_max = position_max.getLat();
+
+          weakHtml += "<tr class='weakList' onclick=\"" + funcStr + "('"
+              + SAFEDATA_ID + "','"
+              + S_CD + "','"
+              + x + "','"
+              + y + "','"
+              + x_max + "','"
+              + y_max + "');\" style='cursor: pointer;'>";
+          weakHtml += "<td class='th_01' scope='rowgroup' style='height:45px;''>"
+              + ROW_NUM + "</td>";
+          weakHtml += "<td class='th_01_01' scope='rowgroup'>"
+              + VUL_NAME + "</td>";
+          weakHtml += "<td headers='poi_title01 poi_title01_1 poi_title01_1_1'>"
+              + ADDRESS_NEW + "</td>";
+          weakHtml += "</tr>";
+
+        }
+        cnt++;
+      });
+
+  } else {
+
+    weakHtml += "<tr>";
+    weakHtml += "<td class='th_01' colspan='3' style='height:45px;''>현재 데이터 준비중입니다.</td>";
+    weakHtml += "</tr>";
+  }
+
+  $("#weakInfoList").html(weakHtml);
+
+  // 페이징 네비게이션 표출
+  showPagingNaviMap(xml, "pagingDiv");
+}
+
+/**
+ * 페이지 번호로 이동
+ */
+function goPage(page) {
+  getWeakInfo(page);
+}
+</script>
+            </div>
+          </div>
+          <!-- .lnbbox e -->
+        </div>
+        <!-- //map_lnb -->
+
+        <div class="map_top_menu">
+          <div class="control_btnbox">
+            <button id="toggleTraffic" type="button" onclick="toggleTraffic()"
+                    title="클릭하면 지도 위에 교통정보가 보여집니다.">교통정보</button>
+            <button id="toggleCctv" type="button" onclick="toggleCCTV()" class="btn_control"
+                    title="클릭하면 지도 위에 CCTV 정보가 보여집니다.">CCTV</button>
+            
+            <button id="toggleIncident" type="button" onclick="toggleIncidentPop()" class="btn_control"
+                    title="클릭하면 지도 위에 돌발정보가 보여집니다.">돌발정보</button>
+            <button id="toggleSafe" type="button" onclick="toggleDanger()" class="btn_control"
+                    title="클릭하면 교통안전 표출 레이어 팝업이 뜹니다.">교통안전</button>
+            <button id="toggleCard" type="button" onclick="toggleCard()" class="btn_control"
+                    title="지도 위 교차로 위치 감추기">정체카드</button>
+          </div>
+          <div class="control_selbox">
+            <form>
+              <fieldset>
+                <legend></legend>
+                <select id="address1" title="구분" onchange="searchStart()" class="wd100">
+                  <option value="2">새주소</option>
+                  <option value="1">지번주소</option>
+                </select> <select id="address2" onchange="searchGugunList()" title="시,도">
+                <option value="1">선택</option>
+                <option value="51">강원특별자치도</option>
+                <option value="41">경기도</option>
+                <option value="48">경상남도</option>
+                <option value="47">경상북도</option>
+
+                <option value="27">대구광역시</option>
+                <option value="30">대전광역시</option>
+                <option value="26">부산광역시</option>
+                <option value="11">서울특별시</option>
+                <option value="36">세종특별자치시</option>
+                <option value="31">울산광역시</option>
+                <option value="28">인천광역시</option>
+                <option value="12">전남광주통합특별시</option>
+                <option value="52">전북특별자치도</option>
+                <option value="50">제주특별자치도</option>
+                <option value="44">충청남도</option>
+                <option value="43">충청북도</option>
+              </select>
+                <select id="address3" onchange="searchChk()" title="시,군구,">
+                  <option value="1">선택</option>
+                </select>
+                <select id="address4" title="읍,면,동">
+                  <option value="1">선택</option>
+                </select> <input type="text" id="address5" title="번지">
+                <button type="button" onclick="moveMapToAddress();return false;" class="btn_search">이동</button>
+              </fieldset>
+            </form>
+          </div>
+        </div>
+
+        <!-- map wrap -->
+        <div class="map_wrap">
+          <div class="map">
+            <div id="daumMap">
+              <div id="rvWrapper" style="z-index: 30;">
+                <div id="roadview" style="z-index: 35; width:100%; height:100%;"></div> <!-- 로드뷰를 표시할 div 입니다 -->
+
+                <div id="close" style="z-index: 40;" title="로드뷰닫기" onclick="closeRoadview()"><span class="img"></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="roadviewControl" onclick="setRoadviewRoad()"><span>로드뷰</span></div>
+          <div id="terrainControl" onclick="setTerrainMap()"><span>지형도</span></div>
+          <div id="usedistrictControl" onclick="setUseDistrictMap()"><span>지적도</span></div>
+
+          <div class="map_tool">
+            <button type="button" onclick="btnZoomIn()" class="zoonin">
+              <span>확대</span>
+            </button>
+            <button type="button" onclick="btnZoomOut()" class="zoonout">
+              <span>축소</span>
+            </button>
+            <button type="button" onclick="btnDistance.call(this)" class="btn_control distance">
+              <span>거리</span>
+            </button>
+            <button type="button" onclick="btnPolygon.call(this)" class="btn_control area">
+              <span>면적</span>
+            </button>
+            <button type="button" onclick="btnReset()" class="reset">
+              <span>초기화</span>
+            </button>
+            <button type="button" onclick="btnPrint()" class="print">
+              <span>인쇄</span>
+            </button>
+            
+            <button type="button" onclick="btnSearch()" class="btn_control here">
+              <span>위치찾기</span>
+            </button>
+            <button type="button" onclick="btnLoactionSave()" class="save_here">
+              <span>초기위치저장</span>
+            </button>
+
+            <button id="toggleCurrent" type="button" onclick="javascript:toggleCurrentLocation()" class="btn_control here">
+              <span>현재위치</span>
+            </button>
+
+          </div>
+          <div id="nSearch" style="width: 250px; border:1px solid #9a9a9a;background:#fff; position: absolute; z-index: 5; left: 695px; top: 55px; vertical-align: middle; display: none">
+            <!-- search : START -->
+            <div class="search_first">
+              <label for="searchText" style="padding-left: 5px;padding-right: 2px;">위치검색</label>
+              <input type="text" style="width:120px;height:16px;padding:1px 0;vertical-align:middle" id="searchText" onKeypress="javascript:if(event.keyCode==13) {kakaoSearch(); return false;}" name="sch" />
+              <img src="/images/btn_search.png" onclick="kakaoSearch()" style="cursor:pointer" alt="위치검색"/>
+            </div>
+            <!-- 검색결과 보기 -->
+            <div class="search_result">
+              <ul class='list' id="poiresult"></ul>
+            </div>
+          </div>
+
+          <div id="trafficInfoBox" class="legend_pop_wrap" style="z-index: 10">
+            <div class="legend_pop">
+              <div class="date" id="divTrafficGenerateInfo">기준 : 2026.12.10 12:44</div>
+              <ul class="legend_content_list">
+                <li><a href="#" onclick="javascript:trafficInfoBoxPop(1)" title="원활 속도 기준 보기"><span class="item item01"></span><span style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">원활 속도 기준 보기</span></a>원활</li>
+                <li><a href="#" onclick="javascript:trafficInfoBoxPop(2)" title="서행 속도 기준 보기"><span class="item item02"></span><span style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">서행 속도 기준 보기</span></a>서행</li>
+                <li><a href="#" onclick="javascript:trafficInfoBoxPop(3)" title="정체 속도 기준 보기"><span class="item item03"></span><span style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">정체 속도 기준 보기</span></a>정체</li>
+                <li><span class="item item04"></span>정보없음</li>
+              </ul>
+              <p>▶ 등급별 툴팁으로 상세 정보 확인이 가능합니다.</p>
+              <p>▶ 현장의 실제속도와는 차이가 있을수 있습니다.</p>
+              <a href="javascript:trafficInfoBoxClose()" class="btn_popup_close"><span>닫기</span></a>
+            </div>
+            <div id="trafficPopTrafficGoods" class="trafficPop trafficGoods" style="display:none;z-index:3000">
+              <ul>
+                <li><strong>고속국도 :</strong><span>80km/h &uarr;</span></li>
+                <li><strong>도시고속 :</strong><span>50km/h &uarr;</span></li>
+                <li><strong>국도 :</strong><span>50km/h &uarr;</span></li>
+                <li><strong>시내도로 :</strong><span>25km/h &uarr;</span></li>
+              </ul>
+              <p><img src="/images/map/bg_popup_gr.gif" alt="" /></p>
+            </div>
+
+            <div id="trafficPopTrafficNormal" class="trafficPop trafficNormal" style="display:none;z-index:3000">
+              <ul>
+                <li><strong>고속국도 :</strong><span>40~80km/h</span></li>
+                <li><strong>도시고속 :</strong><span>30~50km/h</span></li>
+                <li><strong>국도 :</strong><span>30~50km/h</span></li>
+                <li><strong>시내도로 :</strong><span>15~25km/h</span></li>
+              </ul>
+              <p><img src="/images/map/bg_popup_ye.gif" alt="" /></p>
+            </div>
+
+            <div id="trafficPopTrafficBad" class="trafficPop trafficBad" style="display:none;z-index:3000">
+              <ul>
+                <li><strong>고속국도 :</strong><span>40km/h &darr;</span></li>
+                <li><strong>도시고속 :</strong><span>30km/h &darr;</span></li>
+                <li><strong>국도 :</strong><span>30km/h &darr;</span></li>
+                <li><strong>시내도로 :</strong><span>15km/h &darr;</span></li>
+              </ul>
+              <p><img src="/images/map/bg_popup_re.gif" alt="" /></p>
+            </div>
+          </div>
+          <!-- map_popup_wrap : cctv -->
+          <div class="map_popup_wrap">
+            <div class="map_popup">
+              <h3>고현버스터미널사거리</h3>
+              <div class="popup_content_box">
+                <div class="cctv_movie">
+                  <img src="/images/renewal/sub/cctv.png" alt="cctv" />
+                </div>
+                <p>동영상 재생은 60초만 제공합니다.</p>
+                <a href="#" class="btn_popup_close"><span>닫기</span></a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- //map wrap -->
+      </div>
+      <!-- //mapview -->
+      <!-- footer -->
+      
+
+<footer>
+	<div class="footer_wrap" id="footerWrap">
+		<div class="inner fl_wrap">
+			<!-- logo -->
+			<a href="javascript:goUrl('main/main.do');" class="fl_left text_blind logo" title="도시교통정보센터 로고">도시교통정보센터 로고</a>
+			<!-- //logo -->
+
+			<!-- copy -->
+			<div class="fl_left copy_wrap">
+				<p class="address">
+					서울특별시 서초구 양재대로 242 한국도로교통공단 서울지부 10층(서울특별시 서초구 염곡동 300-11)<br/>
+
+
+					대표전화 : 02-3495-2087, 2074 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;E-mail : jyheo@koroad.or.kr &nbsp;&nbsp;&nbsp;<a href="/center/goPersonalDataPolicy.do" style="color: #bdbdbd;">개인정보 처리 방침</a>
+				</p>
+				<p class="copy">Copyright(c) 2013 NPA KoROAD. All Rights reserved</p>
+				<P class="copy">cross browsing 지원. 단, IE는 11이상, 일부 cctv영상 제외.</P>
+			</div>
+			<!-- //copy -->
+
+			<!-- family site -->
+			<div class="fl_right family_wrap">
+				<div class="select_box select_box1">
+					<a href="#none" title="경찰관련기관" onclick="selectFunc2(this);">경찰관련기관</a>
+					<ul style="top:-740px">
+						<li><a href="http://www.police.go.kr/main.html" title="경찰청" target="_black">경찰청</a></li>
+						<li><a href="https://www.smpa.go.kr" title="서울경찰청" target="_black">서울경찰청</a></li>
+						<li><a href="https://www.bspolice.go.kr" title="부산경찰청" target="_black">부산경찰청</a></li>
+						<li><a href="https://www.dgpolice.go.kr" title="대구경찰청" target="_black">대구경찰청</a></li>
+						<li><a href="https://www.icpolice.go.kr" title="인천경찰청" target="_black">인천경찰청</a></li>
+						<li><a href="https://www.gjpolice.go.kr" title="광주경찰청" target="_black">광주경찰청</a></li>
+						<li><a href="https://www.djpolice.go.kr" title="대전경찰청" target="_black">대전경찰청</a></li>
+						<li><a href="https://www.uspolice.go.kr" title="울산경찰청" target="_black">울산경찰청</a></li>
+						<li><a href="http://www.ggpolice.go.kr/" title="경기남부경찰청" target="_black">경기남부경찰청</a></li>
+						<li><a href="http://www.ggbpolice.go.kr/" title="경기북부경찰청" target="_black">경기북부경찰청</a></li>
+						<li><a href="https://www.gwpolice.go.kr" title="강원경찰청" target="_black">강원경찰청</a></li>
+						<li><a href="https://www.cbpolice.go.kr" title="충북경찰청" target="_black">충북경찰청</a></li>
+						<li><a href="https://www.cnpolice.go.kr" title="충남경찰청" target="_black">충남경찰청</a></li>
+						<li><a href="https://www.jbpolice.go.kr" title="전북경찰청" target="_black">전북경찰청</a></li>
+						<li><a href="https://www.jnpolice.go.kr/?pid=A" title="전남경찰청" target="_black">전남경찰청</a></li>
+						<li><a href="https://www.gbpolice.go.kr" title="경북경찰청" target="_black">경북경찰청</a></li>
+						<li><a href="https://www.gnpolice.go.kr" title="경남경찰청" target="_black">경남경찰청</a></li>
+						<li><a href="https://www.jjpolice.go.kr" title="제주경찰청" target="_black">제주경찰청</a></li>
+						<li><a href="https://www.police.ac.kr/" title="경찰대학" target="_black">경찰대학</a></li>
+						<li><a href="https://www.phrdi.go.kr" title="경찰교육원" target="_black">경찰교육원</a></li>
+						<li><a href="https://www.cpa.go.kr/" title="중앙경찰학교" target="_black">중앙경찰학교</a></li>
+						<li><a href="https://www.kpia.go.kr" title="경찰수사연수원" target="_black">경찰수사연수원</a></li>
+						<li><a href="https://www.koroad.or.kr" title="한국도로교통공단" target="_black">한국도로교통공단</a></li>
+						<li><a href="https://www.nph.go.kr" title="경찰병원" target="_black">경찰병원</a></li>
+					</ul>
+				</div>
+				<div class="select_box select_box2">
+					<a href="#none" title="전국교통정보센터" onclick="selectFunc2(this);">전국교통정보센터</a>
+					<ul style="top:-960px">
+						<li><a href="http://www.its.go.kr/" title="국가교통정보센터"target="_black">국가교통정보센터</a></li>
+						<li><a href="http://gits.gg.go.kr/" title="경기도교통정보센터"target="_black">경기도교통정보센터</a></li>
+						<li><a href="http://its.gyeongju.go.kr/" title="경주교통정보센터"target="_black">경주교통정보센터</a></li>
+						<li><a href="http://its.goyang.go.kr/" title="고양교통정보센터"target="_black">고양교통정보센터</a></li>
+<!-- 						<li><a href="http://its.gm.go.kr/" title="광명교통정보센터"target="_black">광명교통정보센터</a></li> -->
+						<li><a href="http://www.gjtic.go.kr/" title="광주광역시교통정보"target="_black">광주광역시교통정보</a></li>
+<!-- 						<li><a href="http://its.gjcity.go.kr/" title="광주교통정보센터"target="_black">광주교통정보센터</a></li> -->
+						<li><a href="http://its.guri.go.kr/" title="구리교통정보센터"target="_black">구리교통정보센터</a></li>
+						<li><a href="http://its.gunsan.go.kr/" title="군산교통정보센터"target="_black">군산교통정보센터</a></li>
+<!-- 						<li><a href="http://utis.gunpo21.net/" title="군포교통정보센터"target="_black">군포교통정보센터</a></li> -->
+						<li><a href="http://utis.gimpo.go.kr/" title="김포교통정보센터"target="_black">김포교통정보센터</a></li>
+						<li><a href="http://traffic.nyj.go.kr/" title="남양주교통정보센터"target="_black">남양주교통정보센터</a></li>
+						<li><a href="http://car.daegu.go.kr/" title="대구교통정보센터"target="_black">대구교통정보센터</a></li>
+						<li><a href="http://traffic.daejeon.go.kr/" title="대전교통정보센터"target="_black">대전교통정보센터</a></li>
+						<li><a href="http://its.busan.go.kr/" title="부산교통정보센터"target="_black">부산교통정보센터</a></li>
+						<li><a href="http://www.bcits.go.kr/" title="부천교통정보센터"target="_black">부천교통정보센터</a></li>
+						<li><a href="http://topis.seoul.go.kr/" title="서울TOPIS"target="_black">서울TOPIS</a></li>
+						<li><a href="http://www.spatic.go.kr" title="서울교통정보센터"target="_black">서울교통정보센터</a></li>
+						<li><a href="http://smartway.seoul.go.kr/" title="서울도시고속도로"target="_black">서울도시고속도로</a></li>
+						<li><a href="http://its.suwon.go.kr/" title="수원교통정보센터"target="_black">수원교통정보센터</a></li>
+						<li><a href="http://its.sc.go.kr/" title="순천교통관제센터"target="_black">순천교통관제센터</a></li>
+<!-- 						<li><a href="http://its.siheung.go.kr/" title="시흥교통정보센터"target="_black">시흥교통정보센터</a></li> -->
+						<li><a href="http://its.ansan.go.kr/" title="안산교통정보센터"target="_black">안산교통정보센터</a></li>
+						<li><a href="http://its.anyang.go.kr/" title="안양교통정보센터"target="_black">안양교통정보센터</a></li>
+						<li><a href="http://utis.yangsan.go.kr/" title="양산교통정보센터"target="_black">양산교통정보센터</a></li>
+						<li><a href="http://its.yongin.go.kr/" title="용인교통정보센터"target="_black">용인교통정보센터</a></li>
+						<li><a href="http://www.its.ulsan.kr/" title="울산교통정보센터"target="_black">울산교통정보센터</a></li>
+<!--						<li><a href="http://its.wonju.go.kr/" title="원주교통정보센터"target="_black">원주교통정보센터</a></li> -->
+<!-- 						<li><a href="http://its.uw21.net/" title="의왕교통정보센터"target="_black">의왕교통정보센터</a></li> -->
+<!-- 						<li><a href="http://way.ui4u.net/" title="의정부교통정보센터"target="_black">의정부교통정보센터</a></li> -->
+						<li><a href="http://www.fitic.go.kr/" title="인천교통정보센터"target="_black">인천교통정보센터</a></li>
+						<li><a href="http://www.jeonjuits.go.kr/" title="전주교통정보센터"target="_black">전주교통정보센터</a></li>
+						<li><a href="http://www.jejuits.go.kr/" title="제주교통정보센터"target="_black">제주교통정보센터</a></li>
+						<li><a href="http://utis.changwon.go.kr/" title="창원교통정보센터"target="_black">창원교통정보센터</a></li>
+						<li><a href="http://its.cheonan.go.kr/" title="천안교통정보센터"target="_black">천안교통정보센터</a></li>
+						<li><a href="http://www.cjits.go.kr/" title="청주교통정보센터"target="_black">청주교통정보센터</a></li>
+<!-- 						<li><a href="http://traffic.paju.go.kr/" title="파주교통정보센터"target="_black">파주교통정보센터</a></li> -->
+						<li><a href="http://its.pyeongtaek.go.kr/" title="평택교통정보센터"target="_black">평택교통정보센터</a></li>
+						<li><a href="http://its.asan.go.kr/" title="아산교통정보센터"target="_black">아산교통정보센터</a></li>
+					</ul>
+				</div>
+			</div>
+			<!-- //family site -->
+		</div>
+	</div>
+</footer>
+
+
+      <!-- //footer -->
+    </div>
+    <!-- //sub_cont -->
+  </div>
+  <!-- //container -->
+</div>
+<div id="divUrlCopy" style="display:none; z-index:3000; position: absolute; left: 100px; top: 450px;" class="popState_url">
+  <div class="shad">
+    <span class="close"><a onclick="javascript:closeCopyUrl()"><img alt="닫기" src="/images/map/btn_clse01.gif" /></a></span>
+    <fieldset>
+      <legend>url복사</legend>
+      <dl class="url">
+        <dt>URL 복사</dt>
+        <dd><input id="fe_text" type="text" title="url주소" class="urlbox" /><span id="d_clip_container" style="position:relative"><img id="d_clip_button" alt="복사하기" src="/images/map/btn_reprint.gif"></img></span></dd>
+      </dl>
+    </fieldset>
+  </div>
+</div>
+</body>
+</html>

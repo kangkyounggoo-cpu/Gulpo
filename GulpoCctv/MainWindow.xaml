@@ -4,10 +4,13 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:GulpoCctv"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         mc:Ignorable="d"
         Title="김포시 스마트 CCTV 교통 관제 센터 - 걸포동 구역" 
         Height="900" Width="1440" MinHeight="750" MinWidth="1100"
         WindowStartupLocation="CenterScreen"
+        AllowsTransparency="False"
+        WindowStyle="SingleBorderWindow"
         Background="#080C14"
         Foreground="#E2E8F0"
         FontFamily="Segoe UI, Malgun Gothic">
@@ -142,7 +145,7 @@
                                 <TextBlock Text="LIVE" FontSize="10" FontWeight="Bold" Foreground="#34D399"/>
                             </Border>
                         </StackPanel>
-                        <TextBlock Text="걸포동 집중 모니터링 구역 (Geolpo-dong Surveillance Matrix)" FontSize="11" Foreground="#64748B" Margin="0,2,0,0"/>
+                        <TextBlock Text="걸포동 집중 모니터링 구역 (WebView2 교통정보 뷰어)" FontSize="11" Foreground="#64748B" Margin="0,2,0,0"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -152,8 +155,8 @@
                     <Border Background="#131D31" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="6" Padding="12,5" Margin="0,0,10,0">
                         <StackPanel Orientation="Horizontal">
                             <Ellipse x:Name="LivePulseDot" Width="8" Height="8" Fill="#10B981" Margin="0,0,6,0"/>
-                            <TextBlock Text="동시 관제: " FontSize="11" Foreground="#94A3B8"/>
-                            <TextBlock Text="4 / 4 채널 가동중" FontSize="11" FontWeight="SemiBold" Foreground="#38BDF8"/>
+                            <TextBlock Text="웹 브라우저 채널: " FontSize="11" Foreground="#94A3B8"/>
+                            <TextBlock Text="4 / 4 WebView2 활성" FontSize="11" FontWeight="SemiBold" Foreground="#38BDF8"/>
                         </StackPanel>
                     </Border>
 
@@ -161,15 +164,7 @@
                     <Border Background="#131D31" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="6" Padding="12,5" Margin="0,0,10,0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="🚦 소통 상태: " FontSize="11" Foreground="#94A3B8"/>
-                            <TextBlock x:Name="TrafficStatusText" Text="원활 (평균 49.2 km/h)" FontSize="11" FontWeight="SemiBold" Foreground="#10B981"/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Weather / Env Badge -->
-                    <Border Background="#131D31" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="6" Padding="12,5">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="🌤 김포 걸포동: " FontSize="11" Foreground="#94A3B8"/>
-                            <TextBlock Text="11.2°C 맑음 | 미세먼지 좋음" FontSize="11" FontWeight="SemiBold" Foreground="#F1F5F9"/>
+                            <TextBlock x:Name="TrafficStatusText" Text="국가교통정보센터(its.go.kr) 연동" FontSize="11" FontWeight="SemiBold" Foreground="#10B981"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -183,9 +178,6 @@
                             <Button x:Name="BtnSingleView" Content="▣ 단일 확대" Style="{StaticResource CctvButtonStyle}" Background="Transparent" Foreground="#94A3B8" BorderThickness="0" Padding="10,5" Click="BtnSingleView_Click"/>
                         </StackPanel>
                     </Border>
-
-                    <!-- AI Detection Toggle -->
-                    <Button x:Name="BtnToggleAi" Content="AI 감지 [ON]" Style="{StaticResource CctvButtonStyle}" Margin="0,0,8,0" Click="BtnToggleAi_Click" Background="#064E3B" Foreground="#34D399" BorderBrush="#059669"/>
 
                     <!-- Night IR Mode Toggle -->
                     <Button x:Name="BtnToggleNight" Content="🌙 야간 IR" Style="{StaticResource CctvButtonStyle}" Margin="0,0,14,0" Click="BtnToggleNight_Click"/>
@@ -209,7 +201,7 @@
                 <!-- CCTV 4-Split Grid Area -->
                 <ColumnDefinition Width="*"/>
                 <!-- Right Side Control & Analytics Dock -->
-                <ColumnDefinition Width="310"/>
+                <ColumnDefinition Width="320"/>
             </Grid.ColumnDefinitions>
 
             <!-- CCTV 2x2 Grid Container -->
@@ -230,38 +222,18 @@
                         Background="#0A0F1D" BorderBrush="#00F0FF" BorderThickness="2" CornerRadius="6"
                         MouseLeftButtonDown="CameraPanel_MouseLeftButtonDown" Tag="1">
                     <Grid ClipToBounds="True">
-                        <!-- Camera Feed Visual Canvas -->
-                        <Canvas x:Name="CanvasCam1" Background="#151C28" ClipToBounds="True"/>
+                        <!-- WebView2 Web CCTV Viewer -->
+                        <wv2:WebView2 x:Name="WvCam1" NavigationCompleted="WvCam1_NavigationCompleted"/>
 
                         <!-- IR Night Filter Overlay -->
                         <Rectangle x:Name="IrFilterCam1" Fill="#2000FF66" Visibility="Collapsed" IsHitTestVisible="False"/>
 
-                        <!-- CCTV Lens Scanlines & Vignette Grid -->
-                        <Rectangle Fill="Transparent" Stroke="#00F0FF" StrokeThickness="0.5" Opacity="0.15" IsHitTestVisible="False"/>
-                        <!-- Corner Crosshairs -->
-                        <Path Data="M 10 25 L 10 10 L 25 10 M 10 10 L 15 15" Stroke="#00F0FF" StrokeThickness="1.5" Opacity="0.6" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"/>
-                        <Path Data="M 10 25 L 10 10 L 25 10" Stroke="#00F0FF" StrokeThickness="1.5" Opacity="0.6" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
-                            <Path.RenderTransform><ScaleTransform ScaleX="-1"/></Path.RenderTransform>
-                        </Path>
-                        <Path Data="M 10 25 L 10 10 L 25 10" Stroke="#00F0FF" StrokeThickness="1.5" Opacity="0.6" HorizontalAlignment="Left" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
-                            <Path.RenderTransform><ScaleTransform ScaleY="-1"/></Path.RenderTransform>
-                        </Path>
-                        <Path Data="M 10 25 L 10 10 L 25 10" Stroke="#00F0FF" StrokeThickness="1.5" Opacity="0.6" HorizontalAlignment="Right" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
-                            <Path.RenderTransform><ScaleTransform ScaleX="-1" ScaleY="-1"/></Path.RenderTransform>
-                        </Path>
-
-                        <!-- Center Aim Crosshair -->
-                        <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Width="24" Height="24" Opacity="0.3" IsHitTestVisible="False">
-                            <Line X1="0" Y1="12" X2="24" Y2="12" Stroke="#00F0FF" StrokeThickness="1"/>
-                            <Line X1="12" Y1="0" X2="12" Y2="24" Stroke="#00F0FF" StrokeThickness="1"/>
-                        </Grid>
-
                         <!-- Top OSD Bar -->
-                        <Border VerticalAlignment="Top" Background="#B0050A14" Padding="10,6">
+                        <Border VerticalAlignment="Top" Background="#B0050A14" Padding="10,6" IsHitTestVisible="True">
                             <Grid>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                                     <Border Background="#EF4444" CornerRadius="3" Padding="5,1" Margin="0,0,6,0">
-                                        <TextBlock Text="● REC" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                        <TextBlock Text="● WEB" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
                                     </Border>
                                     <Border Background="#1E293B" CornerRadius="3" Padding="5,1" Margin="0,0,8,0">
                                         <TextBlock Text="CAM-01" FontSize="10" FontWeight="Bold" Foreground="#38BDF8"/>
@@ -269,8 +241,7 @@
                                     <TextBlock Text="걸포사거리 (걸포중앙공원 교차로)" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock Text="30 FPS · 1080P" FontSize="10" Foreground="#94A3B8" Margin="0,0,10,0"/>
-                                    <!-- Maximize Button -->
+                                    <TextBlock Text="웹 기반 CCTV 스트림" FontSize="10" Foreground="#94A3B8" Margin="0,0,10,0"/>
                                     <Button Content="⛶" Width="22" Height="22" Padding="0" Style="{StaticResource CctvButtonStyle}" 
                                             FontSize="12" Click="BtnMaximizeCam_Click" Tag="1" ToolTip="단일 화면 확대"/>
                                 </StackPanel>
@@ -278,10 +249,10 @@
                         </Border>
 
                         <!-- Bottom OSD Bar -->
-                        <Border VerticalAlignment="Bottom" Background="#A0050A14" Padding="10,4">
+                        <Border VerticalAlignment="Bottom" Background="#A0050A14" Padding="10,4" IsHitTestVisible="False">
                             <Grid>
-                                <TextBlock HorizontalAlignment="Left" Text="37.6291°N 126.7075°E | H.265 4.2Mbps" FontSize="10" Foreground="#64748B" FontFamily="Consolas"/>
-                                <TextBlock x:Name="OsdTime1" HorizontalAlignment="Right" Text="2026-12-10 14:30:00.000" FontSize="10" FontWeight="SemiBold" Foreground="#00F0FF" FontFamily="Consolas"/>
+                                <TextBlock HorizontalAlignment="Left" Text="37.6291°N 126.7075°E | 국가교통정보센터 연동" FontSize="10" Foreground="#64748B" FontFamily="Consolas"/>
+                                <TextBlock x:Name="OsdTime1" HorizontalAlignment="Right" Text="2026-12-10 14:30:00" FontSize="10" FontWeight="SemiBold" Foreground="#00F0FF" FontFamily="Consolas"/>
                             </Grid>
                         </Border>
 
@@ -297,31 +268,16 @@
                         Background="#0A0F1D" BorderBrush="#1E293B" BorderThickness="2" CornerRadius="6"
                         MouseLeftButtonDown="CameraPanel_MouseLeftButtonDown" Tag="2">
                     <Grid ClipToBounds="True">
-                        <!-- Camera Feed Visual Canvas -->
-                        <Canvas x:Name="CanvasCam2" Background="#151C28" ClipToBounds="True"/>
+                        <wv2:WebView2 x:Name="WvCam2" NavigationCompleted="WvCam2_NavigationCompleted"/>
 
-                        <!-- IR Night Filter Overlay -->
                         <Rectangle x:Name="IrFilterCam2" Fill="#2000FF66" Visibility="Collapsed" IsHitTestVisible="False"/>
 
-                        <!-- CCTV Lens Scanlines & Corner Crosshairs -->
-                        <Rectangle Fill="Transparent" Stroke="#00F0FF" StrokeThickness="0.5" Opacity="0.15" IsHitTestVisible="False"/>
-                        <Path Data="M 10 25 L 10 10 L 25 10" Stroke="#00F0FF" StrokeThickness="1.5" Opacity="0.6" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"/>
-                        <Path Data="M 10 25 L 10 10 L 25 10" Stroke="#00F0FF" StrokeThickness="1.5" Opacity="0.6" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
-                            <Path.RenderTransform><ScaleTransform ScaleX="-1"/></Path.RenderTransform>
-                        </Path>
-                        <Path Data="M 10 25 L 10 10 L 25 10" Stroke="#00F0FF" StrokeThickness="1.5" Opacity="0.6" HorizontalAlignment="Left" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
-                            <Path.RenderTransform><ScaleTransform ScaleY="-1"/></Path.RenderTransform>
-                        </Path>
-                        <Path Data="M 10 25 L 10 10 L 25 10" Stroke="#00F0FF" StrokeThickness="1.5" Opacity="0.6" HorizontalAlignment="Right" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
-                            <Path.RenderTransform><ScaleTransform ScaleX="-1" ScaleY="-1"/></Path.RenderTransform>
-                        </Path>
-
                         <!-- Top OSD Bar -->
-                        <Border VerticalAlignment="Top" Background="#B0050A14" Padding="10,6">
+                        <Border VerticalAlignment="Top" Background="#B0050A14" Padding="10,6" IsHitTestVisible="True">
                             <Grid>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                                     <Border Background="#EF4444" CornerRadius="3" Padding="5,1" Margin="0,0,6,0">
-                                        <TextBlock Text="● REC" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                        <TextBlock Text="● WEB" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
                                     </Border>
                                     <Border Background="#1E293B" CornerRadius="3" Padding="5,1" Margin="0,0,8,0">
                                         <TextBlock Text="CAM-02" FontSize="10" FontWeight="Bold" Foreground="#38BDF8"/>
@@ -329,7 +285,7 @@
                                     <TextBlock Text="걸포북변역 (김포골드라인 환승센터)" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock Text="30 FPS · 1080P" FontSize="10" Foreground="#94A3B8" Margin="0,0,10,0"/>
+                                    <TextBlock Text="웹 기반 CCTV 스트림" FontSize="10" Foreground="#94A3B8" Margin="0,0,10,0"/>
                                     <Button Content="⛶" Width="22" Height="22" Padding="0" Style="{StaticResource CctvButtonStyle}" 
                                             FontSize="12" Click="BtnMaximizeCam_Click" Tag="2" ToolTip="단일 화면 확대"/>
                                 </StackPanel>
@@ -337,14 +293,13 @@
                         </Border>
 
                         <!-- Bottom OSD Bar -->
-                        <Border VerticalAlignment="Bottom" Background="#A0050A14" Padding="10,4">
+                        <Border VerticalAlignment="Bottom" Background="#A0050A14" Padding="10,4" IsHitTestVisible="False">
                             <Grid>
-                                <TextBlock HorizontalAlignment="Left" Text="37.6318°N 126.7112°E | H.265 4.1Mbps" FontSize="10" Foreground="#64748B" FontFamily="Consolas"/>
-                                <TextBlock x:Name="OsdTime2" HorizontalAlignment="Right" Text="2026-12-10 14:30:00.000" FontSize="10" FontWeight="SemiBold" Foreground="#00F0FF" FontFamily="Consolas"/>
+                                <TextBlock HorizontalAlignment="Left" Text="37.6318°N 126.7112°E | 국가교통정보센터 연동" FontSize="10" Foreground="#64748B" FontFamily="Consolas"/>
+                                <TextBlock x:Name="OsdTime2" HorizontalAlignment="Right" Text="2026-12-10 14:30:00" FontSize="10" FontWeight="SemiBold" Foreground="#00F0FF" FontFamily="Consolas"/>
                             </Grid>
                         </Border>
 
-                        <!-- Flash Overlay for Snapshot -->
                         <Rectangle x:Name="FlashOverlay2" Fill="#FFFFFF" Opacity="0" IsHitTestVisible="False"/>
                     </Grid>
                 </Border>
@@ -356,31 +311,16 @@
                         Background="#0A0F1D" BorderBrush="#1E293B" BorderThickness="2" CornerRadius="6"
                         MouseLeftButtonDown="CameraPanel_MouseLeftButtonDown" Tag="3">
                     <Grid ClipToBounds="True">
-                        <!-- Camera Feed Visual Canvas -->
-                        <Canvas x:Name="CanvasCam3" Background="#151C28" ClipToBounds="True"/>
+                        <wv2:WebView2 x:Name="WvCam3" NavigationCompleted="WvCam3_NavigationCompleted"/>
 
-                        <!-- IR Night Filter Overlay -->
                         <Rectangle x:Name="IrFilterCam3" Fill="#2000FF66" Visibility="Collapsed" IsHitTestVisible="False"/>
 
-                        <!-- CCTV Lens Scanlines & Corner Crosshairs -->
-                        <Rectangle Fill="Transparent" Stroke="#00F0FF" StrokeThickness="0.5" Opacity="0.15" IsHitTestVisible="False"/>
-                        <Path Data="M 10 25 L 10 10 L 25 10" Stroke="#00F0FF" StrokeThickness="1.5" Opacity="0.6" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"/>
-                        <Path Data="M 10 25 L 10 10 L 25 10" Stroke="#00F0FF" StrokeThickness="1.5" Opacity="0.6" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
-                            <Path.RenderTransform><ScaleTransform ScaleX="-1"/></Path.RenderTransform>
-                        </Path>
-                        <Path Data="M 10 25 L 10 10 L 25 10" Stroke="#00F0FF" StrokeThickness="1.5" Opacity="0.6" HorizontalAlignment="Left" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
-                            <Path.RenderTransform><ScaleTransform ScaleY="-1"/></Path.RenderTransform>
-                        </Path>
-                        <Path Data="M 10 25 L 10 10 L 25 10" Stroke="#00F0FF" StrokeThickness="1.5" Opacity="0.6" HorizontalAlignment="Right" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
-                            <Path.RenderTransform><ScaleTransform ScaleX="-1" ScaleY="-1"/></Path.RenderTransform>
-                        </Path>
-
                         <!-- Top OSD Bar -->
-                        <Border VerticalAlignment="Top" Background="#B0050A14" Padding="10,6">
+                        <Border VerticalAlignment="Top" Background="#B0050A14" Padding="10,6" IsHitTestVisible="True">
                             <Grid>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                                     <Border Background="#EF4444" CornerRadius="3" Padding="5,1" Margin="0,0,6,0">
-                                        <TextBlock Text="● REC" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                        <TextBlock Text="● WEB" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
                                     </Border>
                                     <Border Background="#1E293B" CornerRadius="3" Padding="5,1" Margin="0,0,8,0">
                                         <TextBlock Text="CAM-03" FontSize="10" FontWeight="Bold" Foreground="#38BDF8"/>
@@ -388,7 +328,7 @@
                                     <TextBlock Text="김포한강로 걸포IC (올림픽대로/강화 방면)" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock Text="30 FPS · 1080P" FontSize="10" Foreground="#94A3B8" Margin="0,0,10,0"/>
+                                    <TextBlock Text="웹 기반 CCTV 스트림" FontSize="10" Foreground="#94A3B8" Margin="0,0,10,0"/>
                                     <Button Content="⛶" Width="22" Height="22" Padding="0" Style="{StaticResource CctvButtonStyle}" 
                                             FontSize="12" Click="BtnMaximizeCam_Click" Tag="3" ToolTip="단일 화면 확대"/>
                                 </StackPanel>
@@ -396,14 +336,13 @@
                         </Border>
 
                         <!-- Bottom OSD Bar -->
-                        <Border VerticalAlignment="Bottom" Background="#A0050A14" Padding="10,4">
+                        <Border VerticalAlignment="Bottom" Background="#A0050A14" Padding="10,4" IsHitTestVisible="False">
                             <Grid>
-                                <TextBlock HorizontalAlignment="Left" Text="37.6432°N 126.7038°E | H.265 4.4Mbps" FontSize="10" Foreground="#64748B" FontFamily="Consolas"/>
-                                <TextBlock x:Name="OsdTime3" HorizontalAlignment="Right" Text="2026-12-10 14:30:00.000" FontSize="10" FontWeight="SemiBold" Foreground="#00F0FF" FontFamily="Consolas"/>
+                                <TextBlock HorizontalAlignment="Left" Text="37.6432°N 126.7038°E | 국가교통정보센터 연동" FontSize="10" Foreground="#64748B" FontFamily="Consolas"/>
+                                <TextBlock x:Name="OsdTime3" HorizontalAlignment="Right" Text="2026-12-10 14:30:00" FontSize="10" FontWeight="SemiBold" Foreground="#00F0FF" FontFamily="Consolas"/>
                             </Grid>
                         </Border>
 
-                        <!-- Flash Overlay for Snapshot -->
                         <Rectangle x:Name="FlashOverlay3" Fill="#FFFFFF" Opacity="0" IsHitTestVisible="False"/>
                     </Grid>
                 </Border>
@@ -415,31 +354,16 @@
                         Background="#0A0F1D" BorderBrush="#1E293B" BorderThickness="2" CornerRadius="6"
                         MouseLeftButtonDown="CameraPanel_MouseLeftButtonDown" Tag="4">
                     <Grid ClipToBounds="True">
-                        <!-- Camera Feed Visual Canvas -->
-                        <Canvas x:Name="CanvasCam4" Background="#151C28" ClipToBounds="True"/>
+                        <wv2:WebView2 x:Name="WvCam4" NavigationCompleted="WvCam4_NavigationCompleted"/>
 
-                        <!-- IR Night Filter Overlay -->
                         <Rectangle x:Name="IrFilterCam4" Fill="#2000FF66" Visibility="Collapsed" IsHitTestVisible="False"/>
 
-                        <!-- CCTV Lens Scanlines & Corner Crosshairs -->
-                        <Rectangle Fill="Transparent" Stroke="#00F0FF" StrokeThickness="0.5" Opacity="0.15" IsHitTestVisible="False"/>
-                        <Path Data="M 10 25 L 10 10 L 25 10" Stroke="#00F0FF" StrokeThickness="1.5" Opacity="0.6" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"/>
-                        <Path Data="M 10 25 L 10 10 L 25 10" Stroke="#00F0FF" StrokeThickness="1.5" Opacity="0.6" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
-                            <Path.RenderTransform><ScaleTransform ScaleX="-1"/></Path.RenderTransform>
-                        </Path>
-                        <Path Data="M 10 25 L 10 10 L 25 10" Stroke="#00F0FF" StrokeThickness="1.5" Opacity="0.6" HorizontalAlignment="Left" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
-                            <Path.RenderTransform><ScaleTransform ScaleY="-1"/></Path.RenderTransform>
-                        </Path>
-                        <Path Data="M 10 25 L 10 10 L 25 10" Stroke="#00F0FF" StrokeThickness="1.5" Opacity="0.6" HorizontalAlignment="Right" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
-                            <Path.RenderTransform><ScaleTransform ScaleX="-1" ScaleY="-1"/></Path.RenderTransform>
-                        </Path>
-
                         <!-- Top OSD Bar -->
-                        <Border VerticalAlignment="Top" Background="#B0050A14" Padding="10,6">
+                        <Border VerticalAlignment="Top" Background="#B0050A14" Padding="10,6" IsHitTestVisible="True">
                             <Grid>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                                     <Border Background="#EF4444" CornerRadius="3" Padding="5,1" Margin="0,0,6,0">
-                                        <TextBlock Text="● REC" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                        <TextBlock Text="● WEB" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
                                     </Border>
                                     <Border Background="#1E293B" CornerRadius="3" Padding="5,1" Margin="0,0,8,0">
                                         <TextBlock Text="CAM-04" FontSize="10" FontWeight="Bold" Foreground="#38BDF8"/>
@@ -447,7 +371,7 @@
                                     <TextBlock Text="일산대교 남단 (교량·톨게이트 진입)" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock Text="30 FPS · 1080P" FontSize="10" Foreground="#94A3B8" Margin="0,0,10,0"/>
+                                    <TextBlock Text="웹 기반 CCTV 스트림" FontSize="10" Foreground="#94A3B8" Margin="0,0,10,0"/>
                                     <Button Content="⛶" Width="22" Height="22" Padding="0" Style="{StaticResource CctvButtonStyle}" 
                                             FontSize="12" Click="BtnMaximizeCam_Click" Tag="4" ToolTip="단일 화면 확대"/>
                                 </StackPanel>
@@ -455,14 +379,13 @@
                         </Border>
 
                         <!-- Bottom OSD Bar -->
-                        <Border VerticalAlignment="Bottom" Background="#A0050A14" Padding="10,4">
+                        <Border VerticalAlignment="Bottom" Background="#A0050A14" Padding="10,4" IsHitTestVisible="False">
                             <Grid>
-                                <TextBlock HorizontalAlignment="Left" Text="37.6521°N 126.7015°E | H.265 4.3Mbps" FontSize="10" Foreground="#64748B" FontFamily="Consolas"/>
-                                <TextBlock x:Name="OsdTime4" HorizontalAlignment="Right" Text="2026-12-10 14:30:00.000" FontSize="10" FontWeight="SemiBold" Foreground="#00F0FF" FontFamily="Consolas"/>
+                                <TextBlock HorizontalAlignment="Left" Text="37.6521°N 126.7015°E | 국가교통정보센터 연동" FontSize="10" Foreground="#64748B" FontFamily="Consolas"/>
+                                <TextBlock x:Name="OsdTime4" HorizontalAlignment="Right" Text="2026-12-10 14:30:00" FontSize="10" FontWeight="SemiBold" Foreground="#00F0FF" FontFamily="Consolas"/>
                             </Grid>
                         </Border>
 
-                        <!-- Flash Overlay for Snapshot -->
                         <Rectangle x:Name="FlashOverlay4" Fill="#FFFFFF" Opacity="0" IsHitTestVisible="False"/>
                     </Grid>
                 </Border>
@@ -490,14 +413,35 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="코덱 / 비트레이트" FontSize="10" Foreground="#64748B"/>
-                                        <TextBlock Text="H.265 / 4.2 Mbps" FontSize="11" FontWeight="SemiBold" Foreground="#CBD5E1"/>
+                                        <TextBlock Text="뷰어 엔진" FontSize="10" Foreground="#64748B"/>
+                                        <TextBlock Text="WebView2 Chromium" FontSize="11" FontWeight="SemiBold" Foreground="#CBD5E1"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="1">
-                                        <TextBlock Text="해상도 / 프레임" FontSize="10" Foreground="#64748B"/>
-                                        <TextBlock Text="1080P / 30.0 FPS" FontSize="11" FontWeight="SemiBold" Foreground="#10B981"/>
+                                        <TextBlock Text="상태" FontSize="10" Foreground="#64748B"/>
+                                        <TextBlock Text="실시간 스트림 연결" FontSize="11" FontWeight="SemiBold" Foreground="#10B981"/>
                                     </StackPanel>
                                 </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- CCTV URL Direct Input Section -->
+                        <Border Background="#131D31" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="CCTV 웹 뷰어 주소 (URL) 설정" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,6"/>
+                                <TextBlock Text="its.go.kr 또는 걸포동 교통 CCTV URL 입력" FontSize="10" Foreground="#64748B" Margin="0,0,0,6"/>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="TxtCctvUrl" Text="https://its.go.kr" Background="#1E293B" Foreground="#FFFFFF" BorderBrush="#334155" Padding="6,6" VerticalContentAlignment="Center" FontSize="11"/>
+                                    <Button x:Name="BtnLoadUrl" Grid.Column="1" Content="이동" Style="{StaticResource CctvButtonStyle}" Margin="6,0,0,0" Padding="12,6" Click="BtnLoadUrl_Click"/>
+                                </Grid>
+                                <WrapPanel>
+                                    <Button Content="ITS 기본" Style="{StaticResource CctvButtonStyle}" Margin="0,2,4,2" Padding="8,4" FontSize="10" Click="PresetUrlIts_Click"/>
+                                    <Button Content="걸포동교통" Style="{StaticResource CctvButtonStyle}" Margin="0,2,4,2" Padding="8,4" FontSize="10" Click="PresetUrlGulpo_Click"/>
+                                    <Button Content="새로고침" Style="{StaticResource CctvButtonStyle}" Margin="0,2,0,2" Padding="8,4" FontSize="10" Click="BtnRefresh_Click"/>
+                                </WrapPanel>
                             </StackPanel>
                         </Border>
 
@@ -508,68 +452,25 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Button x:Name="BtnSnapshot" Content="📷 스냅샷 캡처" Style="{StaticResource CctvButtonStyle}" Margin="0,0,4,0" Click="BtnSnapshot_Click"/>
-                            <Button x:Name="BtnPresetReset" Content="↺ 화각 초기화" Style="{StaticResource CctvButtonStyle}" Grid.Column="1" Margin="4,0,0,0" Click="BtnPresetReset_Click"/>
+                            <Button x:Name="BtnPresetReset" Content="↺ 홈 주소 이동" Style="{StaticResource CctvButtonStyle}" Grid.Column="1" Margin="4,0,0,0" Click="BtnPresetReset_Click"/>
                         </Grid>
-
-                        <!-- PTZ Remote Controller -->
-                        <Border Background="#131D31" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,14">
-                            <StackPanel>
-                                <TextBlock Text="PTZ 원격 제어 (Pan/Tilt/Zoom)" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,10"/>
-
-                                <!-- Directional D-PAD -->
-                                <Grid Width="130" Height="130" Margin="0,0,0,10">
-                                    <!-- Center HOME / OK button -->
-                                    <Button Content="●" Style="{StaticResource PtzButtonStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Click="PtzCenter_Click" ToolTip="중앙 복귀"/>
-                                    <!-- UP -->
-                                    <Button Content="▲" Style="{StaticResource PtzButtonStyle}" HorizontalAlignment="Center" VerticalAlignment="Top" Click="PtzUp_Click" ToolTip="Tilt Up"/>
-                                    <!-- DOWN -->
-                                    <Button Content="▼" Style="{StaticResource PtzButtonStyle}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Click="PtzDown_Click" ToolTip="Tilt Down"/>
-                                    <!-- LEFT -->
-                                    <Button Content="◀" Style="{StaticResource PtzButtonStyle}" HorizontalAlignment="Left" VerticalAlignment="Center" Click="PtzLeft_Click" ToolTip="Pan Left"/>
-                                    <!-- RIGHT -->
-                                    <Button Content="▶" Style="{StaticResource PtzButtonStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="PtzRight_Click" ToolTip="Pan Right"/>
-                                </Grid>
-
-                                <!-- Zoom & Focus Controls -->
-                                <Grid Margin="0,4,0,0">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Margin="0,0,4,0">
-                                        <TextBlock Text="줌 (ZOOM)" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" Margin="0,0,0,3"/>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                            <Button Content="-" Style="{StaticResource CctvButtonStyle}" Width="36" Padding="0" Click="PtzZoomOut_Click"/>
-                                            <Button Content="+" Style="{StaticResource CctvButtonStyle}" Width="36" Padding="0" Margin="4,0,0,0" Click="PtzZoomIn_Click"/>
-                                        </StackPanel>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Margin="4,0,0,0">
-                                        <TextBlock Text="포커스 (FOCUS)" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" Margin="0,0,0,3"/>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                            <Button Content="FAR" Style="{StaticResource CctvButtonStyle}" Width="40" Padding="0" Click="PtzFocus_Click"/>
-                                            <Button Content="NEAR" Style="{StaticResource CctvButtonStyle}" Width="44" Padding="0" Margin="4,0,0,0" Click="PtzFocus_Click"/>
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Grid>
-                            </StackPanel>
-                        </Border>
 
                         <!-- Real-time Traffic AI Analytics -->
                         <Border Background="#131D31" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,14">
                             <StackPanel>
-                                <TextBlock Text="실시간 AI 교통량 분석" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,8"/>
+                                <TextBlock Text="실시간 교통 관제 지표" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,8"/>
                                 
                                 <Grid Margin="0,0,0,6">
-                                    <TextBlock Text="통행 차량 수" FontSize="11" Foreground="#CBD5E1"/>
-                                    <TextBlock x:Name="TxtVehicleCount" Text="38 대/분" FontSize="11" FontWeight="Bold" Foreground="#00F0FF" HorizontalAlignment="Right"/>
+                                    <TextBlock Text="관제 대상 구역" FontSize="11" Foreground="#CBD5E1"/>
+                                    <TextBlock Text="김포시 걸포동 일대" FontSize="11" FontWeight="Bold" Foreground="#00F0FF" HorizontalAlignment="Right"/>
                                 </Grid>
                                 <Grid Margin="0,0,0,6">
                                     <TextBlock Text="평균 통행 속도" FontSize="11" Foreground="#CBD5E1"/>
                                     <TextBlock x:Name="TxtAvgSpeed" Text="51.4 km/h" FontSize="11" FontWeight="Bold" Foreground="#10B981" HorizontalAlignment="Right"/>
                                 </Grid>
                                 <Grid Margin="0,0,0,6">
-                                    <TextBlock Text="보행자 감지" FontSize="11" Foreground="#CBD5E1"/>
-                                    <TextBlock x:Name="TxtPedCount" Text="5 명" FontSize="11" FontWeight="Bold" Foreground="#F59E0B" HorizontalAlignment="Right"/>
+                                    <TextBlock Text="웹 스트림 상태" FontSize="11" Foreground="#CBD5E1"/>
+                                    <TextBlock Text="정상 (오류 없음)" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" HorizontalAlignment="Right"/>
                                 </Grid>
                                 <Grid>
                                     <TextBlock Text="돌발 상황 감지" FontSize="11" Foreground="#CBD5E1"/>
@@ -616,14 +517,11 @@
 
                 <!-- Left: Hardware / NVR / Network Stats -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="NVR 저장장치: " FontSize="10" Foreground="#64748B"/>
-                    <TextBlock Text="SSD 14.2TB / 16TB (88% 정상)" FontSize="10" FontWeight="SemiBold" Foreground="#38BDF8" Margin="0,0,16,0"/>
+                    <TextBlock Text="WebView2 엔진: " FontSize="10" Foreground="#64748B"/>
+                    <TextBlock Text="Chromium WebView2 Runtime 정상 구동" FontSize="10" FontWeight="SemiBold" Foreground="#38BDF8" Margin="0,0,16,0"/>
 
-                    <TextBlock Text="네트워크: " FontSize="10" Foreground="#64748B"/>
-                    <TextBlock Text="18.2 Mbps (지연시간 12ms)" FontSize="10" FontWeight="SemiBold" Foreground="#10B981" Margin="0,0,16,0"/>
-
-                    <TextBlock Text="AI 추론 엔진: " FontSize="10" Foreground="#64748B"/>
-                    <TextBlock Text="TensorRT v8.6 (GPU: 28%)" FontSize="10" FontWeight="SemiBold" Foreground="#A855F7" Margin="0,0,16,0"/>
+                    <TextBlock Text="네트워크 연동: " FontSize="10" Foreground="#64748B"/>
+                    <TextBlock Text="국가교통정보센터 (its.go.kr) 접속 중" FontSize="10" FontWeight="SemiBold" Foreground="#10B981" Margin="0,0,16,0"/>
 
                     <TextBlock Text="서버 연동: " FontSize="10" Foreground="#64748B"/>
                     <TextBlock Text="김포시 스마트도시안전망 연계 정상" FontSize="10" FontWeight="SemiBold" Foreground="#10B981"/>

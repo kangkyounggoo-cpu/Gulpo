@@ -1,0 +1,5319 @@
+UTISMap.Format = UTISMap.Class({
+	options : null,
+	externalProjection : null,
+	internalProjection : null,
+	data : null,
+	keepData : false,
+	initialize : function(options) {
+		UTISMap.Util.extend(this, options);
+		this.options = options
+	},
+	destroy : function() {
+	},
+	read : function(data) {
+		throw new Error('Read not implemented.');
+	},
+	write : function(object) {
+		throw new Error('Write not implemented.');
+	},
+	CLASS_NAME : "UTISMap.Format"
+});
+UTISMap.Format.QueryStringFilter = (function() {
+	var cmpToStr = {};
+	cmpToStr[UTISMap.Filter.Comparison.EQUAL_TO] = "eq";
+	cmpToStr[UTISMap.Filter.Comparison.NOT_EQUAL_TO] = "ne";
+	cmpToStr[UTISMap.Filter.Comparison.LESS_THAN] = "lt";
+	cmpToStr[UTISMap.Filter.Comparison.LESS_THAN_OR_EQUAL_TO] = "lte";
+	cmpToStr[UTISMap.Filter.Comparison.GREATER_THAN] = "gt";
+	cmpToStr[UTISMap.Filter.Comparison.GREATER_THAN_OR_EQUAL_TO] = "gte";
+	cmpToStr[UTISMap.Filter.Comparison.LIKE] = "ilike";
+	function regex2value(value) {
+		value = value.replace(/%/g, "\\%");
+		value = value.replace(/\\\\\.(\*)?/g, function($0, $1) {
+			return $1 ? $0 : "\\\\_"
+		});
+		value = value.replace(/\\\\\.\*/g, "\\\\%");
+		value = value.replace(/(\\)?\.(\*)?/g, function($0, $1, $2) {
+			return $1 || $2 ? $0 : "_"
+		});
+		value = value.replace(/(\\)?\.\*/g, function($0, $1) {
+			return $1 ? $0 : "%"
+		});
+		value = value.replace(/\\\./g, ".");
+		value = value.replace(/(\\)?\\\*/g, function($0, $1) {
+			return $1 ? $0 : "*"
+		});
+		return value
+	}
+	return UTISMap.Class(UTISMap.Format, {
+		wildcarded : false,
+		srsInBBOX : false,
+		write : function(filter, params) {
+			params = params || {};
+			var className = filter.CLASS_NAME;
+			var filterType = className
+					.substring(className.lastIndexOf(".") + 1);
+			switch (filterType) {
+			case "Spatial":
+				switch (filter.type) {
+				case UTISMap.Filter.Spatial.BBOX:
+					params.bbox = filter.value.toArray();
+					if (this.srsInBBOX && filter.projection) {
+						params.bbox.push(filter.projection.getCode())
+					}
+					break;
+				case UTISMap.Filter.Spatial.DWITHIN:
+					params.tolerance = filter.distance;
+				case UTISMap.Filter.Spatial.WITHIN:
+					params.lon = filter.value.x;
+					params.lat = filter.value.y;
+					break;
+				default:
+					UTISMap.Console.warn("Unknown spatial filter type "
+							+ filter.type)
+				}
+				break;
+			case "Comparison":
+				var op = cmpToStr[filter.type];
+				if (op !== undefined) {
+					var value = filter.value;
+					if (filter.type == UTISMap.Filter.Comparison.LIKE) {
+						value = regex2value(value);
+						if (this.wildcarded) {
+							value = "%" + value + "%"
+						}
+					}
+					params[filter.property + "__" + op] = value;
+					params.queryable = params.queryable || [];
+					params.queryable.push(filter.property)
+				} else {
+					UTISMap.Console.warn("Unknown comparison filter type "
+							+ filter.type)
+				}
+				break;
+			case "Logical":
+				if (filter.type === UTISMap.Filter.Logical.AND) {
+					for (var i = 0, len = filter.filters.length; i < len; i++) {
+						params = this.write(filter.filters[i], params)
+					}
+				} else {
+					UTISMap.Console.warn("Unsupported logical filter type "
+							+ filter.type)
+				}
+				break;
+			default:
+				UTISMap.Console.warn("Unknown filter type " + filterType)
+			}
+			return params
+		},
+		CLASS_NAME : "UTISMap.Format.QueryStringFilter"
+	})
+})();
+UTISMap.Format.XML = UTISMap
+		.Class(
+				UTISMap.Format,
+				{
+					namespaces : null,
+					namespaceAlias : null,
+					defaultPrefix : null,
+					readers : {},
+					writers : {},
+					xmldom : null,
+					initialize : function(options) {
+						if (window.ActiveXObject) {
+							this.xmldom = new ActiveXObject("Microsoft.XMLDOM")
+						}
+						UTISMap.Format.prototype.initialize.apply(this,
+								[ options ]);
+						this.namespaces = UTISMap.Util.extend({},
+								this.namespaces);
+						this.namespaceAlias = {};
+						for ( var alias in this.namespaces) {
+							this.namespaceAlias[this.namespaces[alias]] = alias
+						}
+					},
+					destroy : function() {
+						this.xmldom = null;
+						UTISMap.Format.prototype.destroy.apply(this, arguments)
+					},
+					setNamespace : function(alias, uri) {
+						this.namespaces[alias] = uri;
+						this.namespaceAlias[uri] = alias
+					},
+					read : function(text) {
+						var index = text.indexOf('<');
+						if (index > 0) {
+							text = text.substring(index)
+						}
+						var node = UTISMap.Util.Try(UTISMap.Function.bind(
+								(function() {
+									var xmldom;
+									if (window.ActiveXObject && !this.xmldom) {
+										xmldom = new ActiveXObject(
+												"Microsoft.XMLDOM")
+									} else {
+										xmldom = this.xmldom
+									}
+									xmldom.loadXML(text);
+									return xmldom
+								}), this), function() {
+							return new DOMParser().parseFromString(text,
+									'text/xml')
+						}, function() {
+							var req = new XMLHttpRequest();
+							req.open("GET", "data:" + "text/xml"
+									+ ";charset=utf-8,"
+									+ encodeURIComponent(text), false);
+							if (req.overrideMimeType) {
+								req.overrideMimeType("text/xml")
+							}
+							req.send(null);
+							return req.responseXML
+						});
+						if (this.keepData) {
+							this.data = node
+						}
+						return node
+					},
+					write : function(node) {
+						var data;
+						if (this.xmldom) {
+							data = node.xml
+						} else {
+							var serializer = new XMLSerializer();
+							if (node.nodeType == 1) {
+								var doc = document.implementation
+										.createDocument("", "", null);
+								if (doc.importNode) {
+									node = doc.importNode(node, true)
+								}
+								doc.appendChild(node);
+								data = serializer.serializeToString(doc)
+							} else {
+								data = serializer.serializeToString(node)
+							}
+						}
+						return data
+					},
+					createElementNS : function(uri, name) {
+						var element;
+						if (this.xmldom) {
+							if (typeof uri == "string") {
+								element = this.xmldom.createNode(1, name, uri)
+							} else {
+								element = this.xmldom.createNode(1, name, "")
+							}
+						} else {
+							element = document.createElementNS(uri, name)
+						}
+						return element
+					},
+					createDocumentFragment : function() {
+						var element;
+						if (this.xmldom) {
+							element = this.xmldom.createDocumentFragment()
+						} else {
+							element = document.createDocumentFragment()
+						}
+						return element
+					},
+					createTextNode : function(text) {
+						var node;
+						if (typeof text !== "string") {
+							text = String(text)
+						}
+						if (this.xmldom) {
+							node = this.xmldom.createTextNode(text)
+						} else {
+							node = document.createTextNode(text)
+						}
+						return node
+					},
+					getElementsByTagNameNS : function(node, uri, name) {
+						var elements = [];
+						if (node.getElementsByTagNameNS) {
+							elements = node.getElementsByTagNameNS(uri, name)
+						} else {
+							var allNodes = node.getElementsByTagName("*");
+							var potentialNode, fullName;
+							for (var i = 0, len = allNodes.length; i < len; ++i) {
+								potentialNode = allNodes[i];
+								fullName = (potentialNode.prefix) ? (potentialNode.prefix
+										+ ":" + name)
+										: name;
+								if ((name == "*")
+										|| (fullName == potentialNode.nodeName)) {
+									if ((uri == "*")
+											|| (uri == potentialNode.namespaceURI)) {
+										elements.push(potentialNode)
+									}
+								}
+							}
+						}
+						return elements
+					},
+					getAttributeNodeNS : function(node, uri, name) {
+						var attributeNode = null;
+						if (node.getAttributeNodeNS) {
+							attributeNode = node.getAttributeNodeNS(uri, name)
+						} else {
+							var attributes = node.attributes;
+							var potentialNode, fullName;
+							for (var i = 0, len = attributes.length; i < len; ++i) {
+								potentialNode = attributes[i];
+								if (potentialNode.namespaceURI == uri) {
+									fullName = (potentialNode.prefix) ? (potentialNode.prefix
+											+ ":" + name)
+											: name;
+									if (fullName == potentialNode.nodeName) {
+										attributeNode = potentialNode;
+										break
+									}
+								}
+							}
+						}
+						return attributeNode
+					},
+					getAttributeNS : function(node, uri, name) {
+						var attributeValue = "";
+						if (node.getAttributeNS) {
+							attributeValue = node.getAttributeNS(uri, name)
+									|| ""
+						} else {
+							var attributeNode = this.getAttributeNodeNS(node,
+									uri, name);
+							if (attributeNode) {
+								attributeValue = attributeNode.nodeValue
+							}
+						}
+						return attributeValue
+					},
+					getChildValue : function(node, def) {
+						var value = def || "";
+						if (node) {
+							for (var child = node.firstChild; child; child = child.nextSibling) {
+								switch (child.nodeType) {
+								case 3:
+								case 4:
+									value += child.nodeValue
+								}
+							}
+						}
+						return value
+					},
+					isSimpleContent : function(node) {
+						var simple = true;
+						for (var child = node.firstChild; child; child = child.nextSibling) {
+							if (child.nodeType === 1) {
+								simple = false;
+								break
+							}
+						}
+						return simple
+					},
+					contentType : function(node) {
+						var simple = false, complex = false;
+						var type = UTISMap.Format.XML.CONTENT_TYPE.EMPTY;
+						for (var child = node.firstChild; child; child = child.nextSibling) {
+							switch (child.nodeType) {
+							case 1:
+								complex = true;
+								break;
+							case 8:
+								break;
+							default:
+								simple = true
+							}
+							if (complex && simple) {
+								break
+							}
+						}
+						if (complex && simple) {
+							type = UTISMap.Format.XML.CONTENT_TYPE.MIXED
+						} else if (complex) {
+							return UTISMap.Format.XML.CONTENT_TYPE.COMPLEX
+						} else if (simple) {
+							return UTISMap.Format.XML.CONTENT_TYPE.SIMPLE
+						}
+						return type
+					},
+					hasAttributeNS : function(node, uri, name) {
+						var found = false;
+						if (node.hasAttributeNS) {
+							found = node.hasAttributeNS(uri, name)
+						} else {
+							found = !!this.getAttributeNodeNS(node, uri, name)
+						}
+						return found
+					},
+					setAttributeNS : function(node, uri, name, value) {
+						if (node.setAttributeNS) {
+							node.setAttributeNS(uri, name, value)
+						} else {
+							if (this.xmldom) {
+								if (uri) {
+									var attribute = node.ownerDocument
+											.createNode(2, name, uri);
+									attribute.nodeValue = value;
+									node.setAttributeNode(attribute)
+								} else {
+									node.setAttribute(name, value)
+								}
+							} else {
+								throw "setAttributeNS not implemented";
+							}
+						}
+					},
+					createElementNSPlus : function(name, options) {
+						options = options || {};
+						var uri = options.uri
+								|| this.namespaces[options.prefix];
+						if (!uri) {
+							var loc = name.indexOf(":");
+							uri = this.namespaces[name.substring(0, loc)]
+						}
+						if (!uri) {
+							uri = this.namespaces[this.defaultPrefix]
+						}
+						var node = this.createElementNS(uri, name);
+						if (options.attributes) {
+							this.setAttributes(node, options.attributes)
+						}
+						var value = options.value;
+						if (value != null) {
+							node.appendChild(this.createTextNode(value))
+						}
+						return node
+					},
+					setAttributes : function(node, obj) {
+						var value, uri;
+						for ( var name in obj) {
+							if (obj[name] != null && obj[name].toString) {
+								value = obj[name].toString();
+								uri = this.namespaces[name.substring(0, name
+										.indexOf(":"))]
+										|| null;
+								this.setAttributeNS(node, uri, name, value)
+							}
+						}
+					},
+					readNode : function(node, obj) {
+						if (!obj) {
+							obj = {}
+						}
+						var group = this.readers[node.namespaceURI ? this.namespaceAlias[node.namespaceURI]
+								: this.defaultPrefix];
+						if (group) {
+							var local = node.localName
+									|| node.nodeName.split(":").pop();
+							var reader = group[local] || group["*"];
+							if (reader) {
+								reader.apply(this, [ node, obj ])
+							}
+						}
+						return obj
+					},
+					readChildNodes : function(node, obj) {
+						if (!obj) {
+							obj = {}
+						}
+						var children = node.childNodes;
+						var child;
+						for (var i = 0, len = children.length; i < len; ++i) {
+							child = children[i];
+							if (child.nodeType == 1) {
+								this.readNode(child, obj)
+							}
+						}
+						return obj
+					},
+					writeNode : function(name, obj, parent) {
+						var prefix, local;
+						var split = name.indexOf(":");
+						if (split > 0) {
+							prefix = name.substring(0, split);
+							local = name.substring(split + 1)
+						} else {
+							if (parent) {
+								prefix = this.namespaceAlias[parent.namespaceURI]
+							} else {
+								prefix = this.defaultPrefix
+							}
+							local = name
+						}
+						var child = this.writers[prefix][local].apply(this,
+								[ obj ]);
+						if (parent) {
+							parent.appendChild(child)
+						}
+						return child
+					},
+					getChildEl : function(node, name, uri) {
+						return node
+								&& this.getThisOrNextEl(node.firstChild, name,
+										uri)
+					},
+					getNextEl : function(node, name, uri) {
+						return node
+								&& this.getThisOrNextEl(node.nextSibling, name,
+										uri)
+					},
+					getThisOrNextEl : function(node, name, uri) {
+						outer: for (var sibling = node; sibling; sibling = sibling.nextSibling) {
+							switch (sibling.nodeType) {
+							case 1:
+								if ((!name || name === (sibling.localName || sibling.nodeName
+										.split(":").pop()))
+										&& (!uri || uri === sibling.namespaceURI)) {
+									break outer
+								}
+								sibling = null;
+								break outer;
+							case 3:
+								if (/^\s*$/.test(sibling.nodeValue)) {
+									break
+								}
+							case 4:
+							case 6:
+							case 12:
+							case 10:
+							case 11:
+								sibling = null;
+								break outer
+							}
+						}
+						return sibling || null
+					},
+					lookupNamespaceURI : function(node, prefix) {
+						var uri = null;
+						if (node) {
+							if (node.lookupNamespaceURI) {
+								uri = node.lookupNamespaceURI(prefix)
+							} else {
+								outer: switch (node.nodeType) {
+								case 1:
+									if (node.namespaceURI !== null
+											&& node.prefix === prefix) {
+										uri = node.namespaceURI;
+										break outer
+									}
+									var len = node.attributes.length;
+									if (len) {
+										var attr;
+										for (var i = 0; i < len; ++i) {
+											attr = node.attributes[i];
+											if (attr.prefix === "xmlns"
+													&& attr.name === "xmlns:"
+															+ prefix) {
+												uri = attr.value || null;
+												break outer
+											} else if (attr.name === "xmlns"
+													&& prefix === null) {
+												uri = attr.value || null;
+												break outer
+											}
+										}
+									}
+									uri = this.lookupNamespaceURI(
+											node.parentNode, prefix);
+									break outer;
+								case 2:
+									uri = this.lookupNamespaceURI(
+											node.ownerElement, prefix);
+									break outer;
+								case 9:
+									uri = this.lookupNamespaceURI(
+											node.documentElement, prefix);
+									break outer;
+								case 6:
+								case 12:
+								case 10:
+								case 11:
+									break outer;
+								default:
+									uri = this.lookupNamespaceURI(
+											node.parentNode, prefix);
+									break outer
+								}
+							}
+						}
+						return uri
+					},
+					getXMLDoc : function() {
+						if (!UTISMap.Format.XML.document && !this.xmldom) {
+							if (document.implementation
+									&& document.implementation.createDocument) {
+								UTISMap.Format.XML.document = document.implementation
+										.createDocument("", "", null)
+							} else if (!this.xmldom && window.ActiveXObject) {
+								this.xmldom = new ActiveXObject(
+										"Microsoft.XMLDOM")
+							}
+						}
+						return UTISMap.Format.XML.document || this.xmldom
+					},
+					CLASS_NAME : "UTISMap.Format.XML"
+				});
+UTISMap.Format.XML.CONTENT_TYPE = {
+	EMPTY : 0,
+	SIMPLE : 1,
+	COMPLEX : 2,
+	MIXED : 3
+};
+UTISMap.Format.XML.lookupNamespaceURI = UTISMap.Function.bind(
+		UTISMap.Format.XML.prototype.lookupNamespaceURI,
+		UTISMap.Format.XML.prototype);
+UTISMap.Format.XML.document = null;
+UTISMap.Format.XML.VersionedOGC = UTISMap.Class(UTISMap.Format.XML, {
+	defaultVersion : null,
+	version : null,
+	profile : null,
+	allowFallback : false,
+	name : null,
+	stringifyOutput : false,
+	parser : null,
+	initialize : function(options) {
+		UTISMap.Format.XML.prototype.initialize.apply(this, [ options ]);
+		var className = this.CLASS_NAME;
+		this.name = className.substring(className.lastIndexOf(".") + 1)
+	},
+	getVersion : function(root, options) {
+		var version;
+		if (root) {
+			version = this.version;
+			if (!version) {
+				version = root.getAttribute("version");
+				if (!version) {
+					version = this.defaultVersion
+				}
+			}
+		} else {
+			version = (options && options.version) || this.version
+					|| this.defaultVersion
+		}
+		return version
+	},
+	getParser : function(version) {
+		version = version || this.defaultVersion;
+		var profile = this.profile ? "_" + this.profile : "";
+		if (!this.parser || this.parser.VERSION != version) {
+			var format = UTISMap.Format[this.name]["v"
+					+ version.replace(/\./g, "_") + profile];
+			if (!format) {
+				if (profile !== "" && this.allowFallback) {
+					profile = "";
+					format = UTISMap.Format[this.name]["v"
+							+ version.replace(/\./g, "_")]
+				}
+				if (!format) {
+					throw "Can't find a " + this.name + " parser for version "
+							+ version + profile;
+				}
+			}
+			this.parser = new format(this.options)
+		}
+		return this.parser
+	},
+	write : function(obj, options) {
+		var version = this.getVersion(null, options);
+		this.parser = this.getParser(version);
+		var root = this.parser.write(obj, options);
+		if (this.stringifyOutput === false) {
+			return root
+		} else {
+			return UTISMap.Format.XML.prototype.write.apply(this, [ root ])
+		}
+	},
+	read : function(data, options) {
+		if (typeof data == "string") {
+			data = UTISMap.Format.XML.prototype.read.apply(this, [ data ])
+		}
+		var root = data.documentElement;
+		var version = this.getVersion(root);
+		this.parser = this.getParser(version);
+		var obj = this.parser.read(data, options);
+		var errorProperty = this.parser.errorProperty || null;
+		if (errorProperty !== null && obj[errorProperty] === undefined) {
+			var format = new UTISMap.Format.OGCExceptionReport();
+			obj.error = format.read(data)
+		}
+		obj.version = version;
+		return obj
+	},
+	CLASS_NAME : "UTISMap.Format.XML.VersionedOGC"
+});
+UTISMap.Format.GML = UTISMap
+		.Class(
+				UTISMap.Format.XML,
+				{
+					featureNS : "http://mapserver.gis.umn.edu/mapserver",
+					featurePrefix : "feature",
+					featureName : "featureMember",
+					layerName : "features",
+					geometryName : "geometry",
+					collectionName : "FeatureCollection",
+					gmlns : "http://www.opengis.net/gml",
+					extractAttributes : true,
+					xy : true,
+					initialize : function(options) {
+						this.regExes = {
+							trimSpace : (/^\s*|\s*$/g),
+							removeSpace : (/\s*/g),
+							splitSpace : (/\s+/),
+							trimComma : (/\s*,\s*/g)
+						};
+						UTISMap.Format.XML.prototype.initialize.apply(this,
+								[ options ])
+					},
+					read : function(data) {
+						if (typeof data == "string") {
+							data = UTISMap.Format.XML.prototype.read.apply(
+									this, [ data ])
+						}
+						var featureNodes = this.getElementsByTagNameNS(
+								data.documentElement, this.gmlns,
+								this.featureName);
+						var features = [];
+						for (var i = 0; i < featureNodes.length; i++) {
+							var feature = this.parseFeature(featureNodes[i]);
+							if (feature) {
+								features.push(feature)
+							}
+						}
+						return features
+					},
+					parseFeature : function(node) {
+						var order = [ "MultiPolygon", "Polygon",
+								"MultiLineString", "LineString", "MultiPoint",
+								"Point", "Envelope" ];
+						var type, nodeList, geometry, parser;
+						for (var i = 0; i < order.length; ++i) {
+							type = order[i];
+							nodeList = this.getElementsByTagNameNS(node,
+									this.gmlns, type);
+							if (nodeList.length > 0) {
+								parser = this.parseGeometry[type.toLowerCase()];
+								if (parser) {
+									geometry = parser.apply(this,
+											[ nodeList[0] ]);
+									if (this.internalProjection
+											&& this.externalProjection) {
+										geometry.transform(
+												this.externalProjection,
+												this.internalProjection)
+									}
+								} else {
+									throw new TypeError(
+											"Unsupported geometry type: "
+													+ type);
+								}
+								break
+							}
+						}
+						var bounds;
+						var boxNodes = this.getElementsByTagNameNS(node,
+								this.gmlns, "Box");
+						for (i = 0; i < boxNodes.length; ++i) {
+							var boxNode = boxNodes[i];
+							var box = this.parseGeometry["box"].apply(this,
+									[ boxNode ]);
+							var parentNode = boxNode.parentNode;
+							var parentName = parentNode.localName
+									|| parentNode.nodeName.split(":").pop();
+							if (parentName === "boundedBy") {
+								bounds = box
+							} else {
+								geometry = box.toGeometry()
+							}
+						}
+						var attributes;
+						if (this.extractAttributes) {
+							attributes = this.parseAttributes(node)
+						}
+						var feature = new UTISMap.Feature.Vector(geometry,
+								attributes);
+						feature.bounds = bounds;
+						feature.gml = {
+							featureType : node.firstChild.nodeName.split(":")[1],
+							featureNS : node.firstChild.namespaceURI,
+							featureNSPrefix : node.firstChild.prefix
+						};
+						var childNode = node.firstChild;
+						var fid;
+						while (childNode) {
+							if (childNode.nodeType == 1) {
+								fid = childNode.getAttribute("fid")
+										|| childNode.getAttribute("id");
+								if (fid) {
+									break
+								}
+							}
+							childNode = childNode.nextSibling
+						}
+						feature.fid = fid;
+						return feature
+					},
+					parseGeometry : {
+						point : function(node) {
+							var nodeList, coordString;
+							var coords = [];
+							var nodeList = this.getElementsByTagNameNS(node,
+									this.gmlns, "pos");
+							if (nodeList.length > 0) {
+								coordString = nodeList[0].firstChild.nodeValue;
+								coordString = coordString.replace(
+										this.regExes.trimSpace, "");
+								coords = coordString
+										.split(this.regExes.splitSpace)
+							}
+							if (coords.length == 0) {
+								nodeList = this.getElementsByTagNameNS(node,
+										this.gmlns, "coordinates");
+								if (nodeList.length > 0) {
+									coordString = nodeList[0].firstChild.nodeValue;
+									coordString = coordString.replace(
+											this.regExes.removeSpace, "");
+									coords = coordString.split(",")
+								}
+							}
+							if (coords.length == 0) {
+								nodeList = this.getElementsByTagNameNS(node,
+										this.gmlns, "coord");
+								if (nodeList.length > 0) {
+									var xList = this.getElementsByTagNameNS(
+											nodeList[0], this.gmlns, "X");
+									var yList = this.getElementsByTagNameNS(
+											nodeList[0], this.gmlns, "Y");
+									if (xList.length > 0 && yList.length > 0) {
+										coords = [
+												xList[0].firstChild.nodeValue,
+												yList[0].firstChild.nodeValue ]
+									}
+								}
+							}
+							if (coords.length == 2) {
+								coords[2] = null
+							}
+							if (this.xy) {
+								return new UTISMap.Geometry.Point(coords[0],
+										coords[1], coords[2])
+							} else {
+								return new UTISMap.Geometry.Point(coords[1],
+										coords[0], coords[2])
+							}
+						},
+						multipoint : function(node) {
+							var nodeList = this.getElementsByTagNameNS(node,
+									this.gmlns, "Point");
+							var components = [];
+							if (nodeList.length > 0) {
+								var point;
+								for (var i = 0; i < nodeList.length; ++i) {
+									point = this.parseGeometry.point.apply(
+											this, [ nodeList[i] ]);
+									if (point) {
+										components.push(point)
+									}
+								}
+							}
+							return new UTISMap.Geometry.MultiPoint(components)
+						},
+						linestring : function(node, ring) {
+							var nodeList, coordString;
+							var coords = [];
+							var points = [];
+							nodeList = this.getElementsByTagNameNS(node,
+									this.gmlns, "posList");
+							if (nodeList.length > 0) {
+								coordString = this.getChildValue(nodeList[0]);
+								coordString = coordString.replace(
+										this.regExes.trimSpace, "");
+								coords = coordString
+										.split(this.regExes.splitSpace);
+								var dim = parseInt(nodeList[0]
+										.getAttribute("dimension"));
+								var j, x, y, z;
+								for (var i = 0; i < coords.length / dim; ++i) {
+									j = i * dim;
+									x = coords[j];
+									y = coords[j + 1];
+									z = (dim == 2) ? null : coords[j + 2];
+									if (this.xy) {
+										points.push(new UTISMap.Geometry.Point(
+												x, y, z))
+									} else {
+										points.push(new UTISMap.Geometry.Point(
+												y, x, z))
+									}
+								}
+							}
+							if (coords.length == 0) {
+								nodeList = this.getElementsByTagNameNS(node,
+										this.gmlns, "coordinates");
+								if (nodeList.length > 0) {
+									coordString = this
+											.getChildValue(nodeList[0]);
+									coordString = coordString.replace(
+											this.regExes.trimSpace, "");
+									coordString = coordString.replace(
+											this.regExes.trimComma, ",");
+									var pointList = coordString
+											.split(this.regExes.splitSpace);
+									for (var i = 0; i < pointList.length; ++i) {
+										coords = pointList[i].split(",");
+										if (coords.length == 2) {
+											coords[2] = null
+										}
+										if (this.xy) {
+											points
+													.push(new UTISMap.Geometry.Point(
+															coords[0],
+															coords[1],
+															coords[2]))
+										} else {
+											points
+													.push(new UTISMap.Geometry.Point(
+															coords[1],
+															coords[0],
+															coords[2]))
+										}
+									}
+								}
+							}
+							var line = null;
+							if (points.length != 0) {
+								if (ring) {
+									line = new UTISMap.Geometry.LinearRing(
+											points)
+								} else {
+									line = new UTISMap.Geometry.LineString(
+											points)
+								}
+							}
+							return line
+						},
+						multilinestring : function(node) {
+							var nodeList = this.getElementsByTagNameNS(node,
+									this.gmlns, "LineString");
+							var components = [];
+							if (nodeList.length > 0) {
+								var line;
+								for (var i = 0; i < nodeList.length; ++i) {
+									line = this.parseGeometry.linestring.apply(
+											this, [ nodeList[i] ]);
+									if (line) {
+										components.push(line)
+									}
+								}
+							}
+							return new UTISMap.Geometry.MultiLineString(
+									components)
+						},
+						polygon : function(node) {
+							var nodeList = this.getElementsByTagNameNS(node,
+									this.gmlns, "LinearRing");
+							var components = [];
+							if (nodeList.length > 0) {
+								var ring;
+								for (var i = 0; i < nodeList.length; ++i) {
+									ring = this.parseGeometry.linestring.apply(
+											this, [ nodeList[i], true ]);
+									if (ring) {
+										components.push(ring)
+									}
+								}
+							}
+							return new UTISMap.Geometry.Polygon(components)
+						},
+						multipolygon : function(node) {
+							var nodeList = this.getElementsByTagNameNS(node,
+									this.gmlns, "Polygon");
+							var components = [];
+							if (nodeList.length > 0) {
+								var polygon;
+								for (var i = 0; i < nodeList.length; ++i) {
+									polygon = this.parseGeometry.polygon.apply(
+											this, [ nodeList[i] ]);
+									if (polygon) {
+										components.push(polygon)
+									}
+								}
+							}
+							return new UTISMap.Geometry.MultiPolygon(components)
+						},
+						envelope : function(node) {
+							var components = [];
+							var coordString;
+							var envelope;
+							var lpoint = this.getElementsByTagNameNS(node,
+									this.gmlns, "lowerCorner");
+							if (lpoint.length > 0) {
+								var coords = [];
+								if (lpoint.length > 0) {
+									coordString = lpoint[0].firstChild.nodeValue;
+									coordString = coordString.replace(
+											this.regExes.trimSpace, "");
+									coords = coordString
+											.split(this.regExes.splitSpace)
+								}
+								if (coords.length == 2) {
+									coords[2] = null
+								}
+								if (this.xy) {
+									var lowerPoint = new UTISMap.Geometry.Point(
+											coords[0], coords[1], coords[2])
+								} else {
+									var lowerPoint = new UTISMap.Geometry.Point(
+											coords[1], coords[0], coords[2])
+								}
+							}
+							var upoint = this.getElementsByTagNameNS(node,
+									this.gmlns, "upperCorner");
+							if (upoint.length > 0) {
+								var coords = [];
+								if (upoint.length > 0) {
+									coordString = upoint[0].firstChild.nodeValue;
+									coordString = coordString.replace(
+											this.regExes.trimSpace, "");
+									coords = coordString
+											.split(this.regExes.splitSpace)
+								}
+								if (coords.length == 2) {
+									coords[2] = null
+								}
+								if (this.xy) {
+									var upperPoint = new UTISMap.Geometry.Point(
+											coords[0], coords[1], coords[2])
+								} else {
+									var upperPoint = new UTISMap.Geometry.Point(
+											coords[1], coords[0], coords[2])
+								}
+							}
+							if (lowerPoint && upperPoint) {
+								components.push(new UTISMap.Geometry.Point(
+										lowerPoint.x, lowerPoint.y));
+								components.push(new UTISMap.Geometry.Point(
+										upperPoint.x, lowerPoint.y));
+								components.push(new UTISMap.Geometry.Point(
+										upperPoint.x, upperPoint.y));
+								components.push(new UTISMap.Geometry.Point(
+										lowerPoint.x, upperPoint.y));
+								components.push(new UTISMap.Geometry.Point(
+										lowerPoint.x, lowerPoint.y));
+								var ring = new UTISMap.Geometry.LinearRing(
+										components);
+								envelope = new UTISMap.Geometry.Polygon(
+										[ ring ])
+							}
+							return envelope
+						},
+						box : function(node) {
+							var nodeList = this.getElementsByTagNameNS(node,
+									this.gmlns, "coordinates");
+							var coordString;
+							var coords, beginPoint = null, endPoint = null;
+							if (nodeList.length > 0) {
+								coordString = nodeList[0].firstChild.nodeValue;
+								coords = coordString.split(" ");
+								if (coords.length == 2) {
+									beginPoint = coords[0].split(",");
+									endPoint = coords[1].split(",")
+								}
+							}
+							if (beginPoint !== null && endPoint !== null) {
+								return new UTISMap.Bounds(
+										parseFloat(beginPoint[0]),
+										parseFloat(beginPoint[1]),
+										parseFloat(endPoint[0]),
+										parseFloat(endPoint[1]))
+							}
+						}
+					},
+					parseAttributes : function(node) {
+						var attributes = {};
+						var childNode = node.firstChild;
+						var children, i, child, grandchildren, grandchild, name, value;
+						while (childNode) {
+							if (childNode.nodeType == 1) {
+								children = childNode.childNodes;
+								for (i = 0; i < children.length; ++i) {
+									child = children[i];
+									if (child.nodeType == 1) {
+										grandchildren = child.childNodes;
+										if (grandchildren.length == 1) {
+											grandchild = grandchildren[0];
+											if (grandchild.nodeType == 3
+													|| grandchild.nodeType == 4) {
+												name = (child.prefix) ? child.nodeName
+														.split(":")[1]
+														: child.nodeName;
+												value = grandchild.nodeValue
+														.replace(
+																this.regExes.trimSpace,
+																"");
+												attributes[name] = value
+											}
+										} else {
+											attributes[child.nodeName
+													.split(":").pop()] = null
+										}
+									}
+								}
+								break
+							}
+							childNode = childNode.nextSibling
+						}
+						return attributes
+					},
+					write : function(features) {
+						if (!(UTISMap.Util.isArray(features))) {
+							features = [ features ]
+						}
+						var gml = this.createElementNS(
+								"http://www.opengis.net/wfs", "wfs:"
+										+ this.collectionName);
+						for (var i = 0; i < features.length; i++) {
+							gml.appendChild(this.createFeatureXML(features[i]))
+						}
+						return UTISMap.Format.XML.prototype.write.apply(this,
+								[ gml ])
+					},
+					createFeatureXML : function(feature) {
+						var geometry = feature.geometry;
+						var geometryNode = this.buildGeometryNode(geometry);
+						var geomContainer = this.createElementNS(
+								this.featureNS, this.featurePrefix + ":"
+										+ this.geometryName);
+						geomContainer.appendChild(geometryNode);
+						var featureNode = this.createElementNS(this.gmlns,
+								"gml:" + this.featureName);
+						var featureContainer = this.createElementNS(
+								this.featureNS, this.featurePrefix + ":"
+										+ this.layerName);
+						var fid = feature.fid || feature.id;
+						featureContainer.setAttribute("fid", fid);
+						featureContainer.appendChild(geomContainer);
+						for ( var attr in feature.attributes) {
+							var attrText = this
+									.createTextNode(feature.attributes[attr]);
+							var nodename = attr
+									.substring(attr.lastIndexOf(":") + 1);
+							var attrContainer = this.createElementNS(
+									this.featureNS, this.featurePrefix + ":"
+											+ nodename);
+							attrContainer.appendChild(attrText);
+							featureContainer.appendChild(attrContainer)
+						}
+						featureNode.appendChild(featureContainer);
+						return featureNode
+					},
+					buildGeometryNode : function(geometry) {
+						if (this.externalProjection && this.internalProjection) {
+							geometry = geometry.clone();
+							geometry.transform(this.internalProjection,
+									this.externalProjection)
+						}
+						var className = geometry.CLASS_NAME;
+						var type = className.substring(className
+								.lastIndexOf(".") + 1);
+						var builder = this.buildGeometry[type.toLowerCase()];
+						return builder.apply(this, [ geometry ])
+					},
+					buildGeometry : {
+						point : function(geometry) {
+							var gml = this.createElementNS(this.gmlns,
+									"gml:Point");
+							gml
+									.appendChild(this
+											.buildCoordinatesNode(geometry));
+							return gml
+						},
+						multipoint : function(geometry) {
+							var gml = this.createElementNS(this.gmlns,
+									"gml:MultiPoint");
+							var points = geometry.components;
+							var pointMember, pointGeom;
+							for (var i = 0; i < points.length; i++) {
+								pointMember = this.createElementNS(this.gmlns,
+										"gml:pointMember");
+								pointGeom = this.buildGeometry.point.apply(
+										this, [ points[i] ]);
+								pointMember.appendChild(pointGeom);
+								gml.appendChild(pointMember)
+							}
+							return gml
+						},
+						linestring : function(geometry) {
+							var gml = this.createElementNS(this.gmlns,
+									"gml:LineString");
+							gml
+									.appendChild(this
+											.buildCoordinatesNode(geometry));
+							return gml
+						},
+						multilinestring : function(geometry) {
+							var gml = this.createElementNS(this.gmlns,
+									"gml:MultiLineString");
+							var lines = geometry.components;
+							var lineMember, lineGeom;
+							for (var i = 0; i < lines.length; ++i) {
+								lineMember = this.createElementNS(this.gmlns,
+										"gml:lineStringMember");
+								lineGeom = this.buildGeometry.linestring.apply(
+										this, [ lines[i] ]);
+								lineMember.appendChild(lineGeom);
+								gml.appendChild(lineMember)
+							}
+							return gml
+						},
+						linearring : function(geometry) {
+							var gml = this.createElementNS(this.gmlns,
+									"gml:LinearRing");
+							gml
+									.appendChild(this
+											.buildCoordinatesNode(geometry));
+							return gml
+						},
+						polygon : function(geometry) {
+							var gml = this.createElementNS(this.gmlns,
+									"gml:Polygon");
+							var rings = geometry.components;
+							var ringMember, ringGeom, type;
+							for (var i = 0; i < rings.length; ++i) {
+								type = (i == 0) ? "outerBoundaryIs"
+										: "innerBoundaryIs";
+								ringMember = this.createElementNS(this.gmlns,
+										"gml:" + type);
+								ringGeom = this.buildGeometry.linearring.apply(
+										this, [ rings[i] ]);
+								ringMember.appendChild(ringGeom);
+								gml.appendChild(ringMember)
+							}
+							return gml
+						},
+						multipolygon : function(geometry) {
+							var gml = this.createElementNS(this.gmlns,
+									"gml:MultiPolygon");
+							var polys = geometry.components;
+							var polyMember, polyGeom;
+							for (var i = 0; i < polys.length; ++i) {
+								polyMember = this.createElementNS(this.gmlns,
+										"gml:polygonMember");
+								polyGeom = this.buildGeometry.polygon.apply(
+										this, [ polys[i] ]);
+								polyMember.appendChild(polyGeom);
+								gml.appendChild(polyMember)
+							}
+							return gml
+						},
+						bounds : function(bounds) {
+							var gml = this.createElementNS(this.gmlns,
+									"gml:Box");
+							gml.appendChild(this.buildCoordinatesNode(bounds));
+							return gml
+						}
+					},
+					buildCoordinatesNode : function(geometry) {
+						var coordinatesNode = this.createElementNS(this.gmlns,
+								"gml:coordinates");
+						coordinatesNode.setAttribute("decimal", ".");
+						coordinatesNode.setAttribute("cs", ",");
+						coordinatesNode.setAttribute("ts", " ");
+						var parts = [];
+						if (geometry instanceof UTISMap.Bounds) {
+							parts.push(geometry.left + "," + geometry.bottom);
+							parts.push(geometry.right + "," + geometry.top)
+						} else {
+							var points = (geometry.components) ? geometry.components
+									: [ geometry ];
+							for (var i = 0; i < points.length; i++) {
+								parts.push(points[i].x + "," + points[i].y)
+							}
+						}
+						var txtNode = this.createTextNode(parts.join(" "));
+						coordinatesNode.appendChild(txtNode);
+						return coordinatesNode
+					},
+					CLASS_NAME : "UTISMap.Format.GML"
+				});
+if (!UTISMap.Format.GML) {
+	UTISMap.Format.GML = {}
+}
+UTISMap.Format.GML.Base = UTISMap
+		.Class(
+				UTISMap.Format.XML,
+				{
+					namespaces : {
+						gml : "http://www.opengis.net/gml",
+						xlink : "http://www.w3.org/1999/xlink",
+						xsi : "http://www.w3.org/2001/XMLSchema-instance",
+						wfs : "http://www.opengis.net/wfs"
+					},
+					defaultPrefix : "gml",
+					schemaLocation : null,
+					featureType : null,
+					featureNS : null,
+					geometryName : "geometry",
+					extractAttributes : true,
+					srsName : null,
+					xy : true,
+					geometryTypes : null,
+					singleFeatureType : null,
+					regExes : {
+						trimSpace : (/^\s*|\s*$/g),
+						removeSpace : (/\s*/g),
+						splitSpace : (/\s+/),
+						trimComma : (/\s*,\s*/g),
+						featureMember : (/^(.*:)?featureMembers?$/)
+					},
+					initialize : function(options) {
+						UTISMap.Format.XML.prototype.initialize.apply(this,
+								[ options ]);
+						this.setGeometryTypes();
+						if (options && options.featureNS) {
+							this.setNamespace("feature", options.featureNS)
+						}
+						this.singleFeatureType = !options
+								|| (typeof options.featureType === "string")
+					},
+					read : function(data) {
+						if (typeof data == "string") {
+							data = UTISMap.Format.XML.prototype.read.apply(
+									this, [ data ])
+						}
+						if (data && data.nodeType == 9) {
+							data = data.documentElement
+						}
+						var features = [];
+						this.readNode(data, {
+							features : features
+						}, true);
+						if (features.length == 0) {
+							var elements = this.getElementsByTagNameNS(data,
+									this.namespaces.gml, "featureMember");
+							if (elements.length) {
+								for (var i = 0, len = elements.length; i < len; ++i) {
+									this.readNode(elements[i], {
+										features : features
+									}, true)
+								}
+							} else {
+								var elements = this.getElementsByTagNameNS(
+										data, this.namespaces.gml,
+										"featureMembers");
+								if (elements.length) {
+									this.readNode(elements[0], {
+										features : features
+									}, true)
+								}
+							}
+						}
+						return features
+					},
+					readNode : function(node, obj, first) {
+						if (first === true && this.autoConfig === true) {
+							this.featureType = null;
+							delete this.namespaceAlias[this.featureNS];
+							delete this.namespaces["feature"];
+							this.featureNS = null
+						}
+						if (!this.featureNS
+								&& (!(node.prefix in this.namespaces)
+										&& node.parentNode.namespaceURI == this.namespaces["gml"] && this.regExes.featureMember
+										.test(node.parentNode.nodeName))) {
+							this.featureType = node.nodeName.split(":").pop();
+							this.setNamespace("feature", node.namespaceURI);
+							this.featureNS = node.namespaceURI;
+							this.autoConfig = true
+						}
+						return UTISMap.Format.XML.prototype.readNode.apply(
+								this, [ node, obj ])
+					},
+					readers : {
+						"gml" : {
+							"_inherit" : function(node, obj, container) {
+							},
+							"featureMember" : function(node, obj) {
+								this.readChildNodes(node, obj)
+							},
+							"featureMembers" : function(node, obj) {
+								this.readChildNodes(node, obj)
+							},
+							"name" : function(node, obj) {
+								obj.name = this.getChildValue(node)
+							},
+							"boundedBy" : function(node, obj) {
+								var container = {};
+								this.readChildNodes(node, container);
+								if (container.components
+										&& container.components.length > 0) {
+									obj.bounds = container.components[0]
+								}
+							},
+							"Point" : function(node, container) {
+								var obj = {
+									points : []
+								};
+								this.readChildNodes(node, obj);
+								if (!container.components) {
+									container.components = []
+								}
+								container.components.push(obj.points[0])
+							},
+							"coordinates" : function(node, obj) {
+								var str = this.getChildValue(node).replace(
+										this.regExes.trimSpace, "");
+								str = str.replace(this.regExes.trimComma, ",");
+								var pointList = str
+										.split(this.regExes.splitSpace);
+								var coords;
+								var numPoints = pointList.length;
+								var points = new Array(numPoints);
+								for (var i = 0; i < numPoints; ++i) {
+									coords = pointList[i].split(",");
+									if (this.xy) {
+										points[i] = new UTISMap.Geometry.Point(
+												coords[0], coords[1], coords[2])
+									} else {
+										points[i] = new UTISMap.Geometry.Point(
+												coords[1], coords[0], coords[2])
+									}
+								}
+								obj.points = points
+							},
+							"coord" : function(node, obj) {
+								var coord = {};
+								this.readChildNodes(node, coord);
+								if (!obj.points) {
+									obj.points = []
+								}
+								obj.points.push(new UTISMap.Geometry.Point(
+										coord.x, coord.y, coord.z))
+							},
+							"X" : function(node, coord) {
+								coord.x = this.getChildValue(node)
+							},
+							"Y" : function(node, coord) {
+								coord.y = this.getChildValue(node)
+							},
+							"Z" : function(node, coord) {
+								coord.z = this.getChildValue(node)
+							},
+							"MultiPoint" : function(node, container) {
+								var obj = {
+									components : []
+								};
+								this.readers.gml._inherit.apply(this, [ node,
+										obj, container ]);
+								this.readChildNodes(node, obj);
+								container.components = [ new UTISMap.Geometry.MultiPoint(
+										obj.components) ]
+							},
+							"pointMember" : function(node, obj) {
+								this.readChildNodes(node, obj)
+							},
+							"LineString" : function(node, container) {
+								var obj = {};
+								this.readers.gml._inherit.apply(this, [ node,
+										obj, container ]);
+								this.readChildNodes(node, obj);
+								if (!container.components) {
+									container.components = []
+								}
+								container.components
+										.push(new UTISMap.Geometry.LineString(
+												obj.points))
+							},
+							"MultiLineString" : function(node, container) {
+								var obj = {
+									components : []
+								};
+								this.readers.gml._inherit.apply(this, [ node,
+										obj, container ]);
+								this.readChildNodes(node, obj);
+								container.components = [ new UTISMap.Geometry.MultiLineString(
+										obj.components) ]
+							},
+							"lineStringMember" : function(node, obj) {
+								this.readChildNodes(node, obj)
+							},
+							"Polygon" : function(node, container) {
+								var obj = {
+									outer : null,
+									inner : []
+								};
+								this.readers.gml._inherit.apply(this, [ node,
+										obj, container ]);
+								this.readChildNodes(node, obj);
+								obj.inner.unshift(obj.outer);
+								if (!container.components) {
+									container.components = []
+								}
+								container.components
+										.push(new UTISMap.Geometry.Polygon(
+												obj.inner))
+							},
+							"LinearRing" : function(node, obj) {
+								var container = {};
+								this.readers.gml._inherit.apply(this, [ node,
+										container ]);
+								this.readChildNodes(node, container);
+								obj.components = [ new UTISMap.Geometry.LinearRing(
+										container.points) ]
+							},
+							"MultiPolygon" : function(node, container) {
+								var obj = {
+									components : []
+								};
+								this.readers.gml._inherit.apply(this, [ node,
+										obj, container ]);
+								this.readChildNodes(node, obj);
+								container.components = [ new UTISMap.Geometry.MultiPolygon(
+										obj.components) ]
+							},
+							"polygonMember" : function(node, obj) {
+								this.readChildNodes(node, obj)
+							},
+							"GeometryCollection" : function(node, container) {
+								var obj = {
+									components : []
+								};
+								this.readers.gml._inherit.apply(this, [ node,
+										obj, container ]);
+								this.readChildNodes(node, obj);
+								container.components = [ new UTISMap.Geometry.Collection(
+										obj.components) ]
+							},
+							"geometryMember" : function(node, obj) {
+								this.readChildNodes(node, obj)
+							}
+						},
+						"feature" : {
+							"*" : function(node, obj) {
+								var name;
+								var local = node.localName
+										|| node.nodeName.split(":").pop();
+								if (obj.features) {
+									if (!this.singleFeatureType
+											&& (UTISMap.Util.indexOf(
+													this.featureType, local) !== -1)) {
+										name = "_typeName"
+									} else if (local === this.featureType) {
+										name = "_typeName"
+									}
+								} else {
+									if (node.childNodes.length == 0
+											|| (node.childNodes.length == 1 && node.firstChild.nodeType == 3)) {
+										if (this.extractAttributes) {
+											name = "_attribute"
+										}
+									} else {
+										name = "_geometry"
+									}
+								}
+								if (name) {
+									this.readers.feature[name].apply(this, [
+											node, obj ])
+								}
+							},
+							"_typeName" : function(node, obj) {
+								var container = {
+									components : [],
+									attributes : {}
+								};
+								this.readChildNodes(node, container);
+								if (container.name) {
+									container.attributes.name = container.name
+								}
+								var feature = new UTISMap.Feature.Vector(
+										container.components[0],
+										container.attributes);
+								if (!this.singleFeatureType) {
+									feature.type = node.nodeName.split(":")
+											.pop();
+									feature.namespace = node.namespaceURI
+								}
+								var fid = node.getAttribute("fid")
+										|| this.getAttributeNS(node,
+												this.namespaces["gml"], "id");
+								if (fid) {
+									feature.fid = fid
+								}
+								if (this.internalProjection
+										&& this.externalProjection
+										&& feature.geometry) {
+									feature.geometry.transform(
+											this.externalProjection,
+											this.internalProjection)
+								}
+								if (container.bounds) {
+									feature.bounds = container.bounds
+								}
+								obj.features.push(feature)
+							},
+							"_geometry" : function(node, obj) {
+								if (!this.geometryName) {
+									this.geometryName = node.nodeName
+											.split(":").pop()
+								}
+								this.readChildNodes(node, obj)
+							},
+							"_attribute" : function(node, obj) {
+								var local = node.localName
+										|| node.nodeName.split(":").pop();
+								var value = this.getChildValue(node);
+								obj.attributes[local] = value
+							}
+						},
+						"wfs" : {
+							"FeatureCollection" : function(node, obj) {
+								this.readChildNodes(node, obj)
+							}
+						}
+					},
+					write : function(features) {
+						var name;
+						if (UTISMap.Util.isArray(features)) {
+							name = "featureMembers"
+						} else {
+							name = "featureMember"
+						}
+						var root = this.writeNode("gml:" + name, features);
+						this.setAttributeNS(root, this.namespaces["xsi"],
+								"xsi:schemaLocation", this.schemaLocation);
+						return UTISMap.Format.XML.prototype.write.apply(this,
+								[ root ])
+					},
+					writers : {
+						"gml" : {
+							"featureMember" : function(feature) {
+								var node = this
+										.createElementNSPlus("gml:featureMember");
+								this.writeNode("feature:_typeName", feature,
+										node);
+								return node
+							},
+							"MultiPoint" : function(geometry) {
+								var node = this
+										.createElementNSPlus("gml:MultiPoint");
+								var components = geometry.components
+										|| [ geometry ];
+								for (var i = 0, ii = components.length; i < ii; ++i) {
+									this.writeNode("pointMember",
+											components[i], node)
+								}
+								return node
+							},
+							"pointMember" : function(geometry) {
+								var node = this
+										.createElementNSPlus("gml:pointMember");
+								this.writeNode("Point", geometry, node);
+								return node
+							},
+							"MultiLineString" : function(geometry) {
+								var node = this
+										.createElementNSPlus("gml:MultiLineString");
+								var components = geometry.components
+										|| [ geometry ];
+								for (var i = 0, ii = components.length; i < ii; ++i) {
+									this.writeNode("lineStringMember",
+											components[i], node)
+								}
+								return node
+							},
+							"lineStringMember" : function(geometry) {
+								var node = this
+										.createElementNSPlus("gml:lineStringMember");
+								this.writeNode("LineString", geometry, node);
+								return node
+							},
+							"MultiPolygon" : function(geometry) {
+								var node = this
+										.createElementNSPlus("gml:MultiPolygon");
+								var components = geometry.components
+										|| [ geometry ];
+								for (var i = 0, ii = components.length; i < ii; ++i) {
+									this.writeNode("polygonMember",
+											components[i], node)
+								}
+								return node
+							},
+							"polygonMember" : function(geometry) {
+								var node = this
+										.createElementNSPlus("gml:polygonMember");
+								this.writeNode("Polygon", geometry, node);
+								return node
+							},
+							"GeometryCollection" : function(geometry) {
+								var node = this
+										.createElementNSPlus("gml:GeometryCollection");
+								for (var i = 0, len = geometry.components.length; i < len; ++i) {
+									this.writeNode("geometryMember",
+											geometry.components[i], node)
+								}
+								return node
+							},
+							"geometryMember" : function(geometry) {
+								var node = this
+										.createElementNSPlus("gml:geometryMember");
+								var child = this.writeNode("feature:_geometry",
+										geometry);
+								node.appendChild(child.firstChild);
+								return node
+							}
+						},
+						"feature" : {
+							"_typeName" : function(feature) {
+								var node = this.createElementNSPlus("feature:"
+										+ this.featureType, {
+									attributes : {
+										fid : feature.fid
+									}
+								});
+								if (feature.geometry) {
+									this.writeNode("feature:_geometry",
+											feature.geometry, node)
+								}
+								for ( var name in feature.attributes) {
+									var value = feature.attributes[name];
+									if (value != null) {
+										this.writeNode("feature:_attribute", {
+											name : name,
+											value : value
+										}, node)
+									}
+								}
+								return node
+							},
+							"_geometry" : function(geometry) {
+								if (this.externalProjection
+										&& this.internalProjection) {
+									geometry = geometry.clone().transform(
+											this.internalProjection,
+											this.externalProjection)
+								}
+								var node = this.createElementNSPlus("feature:"
+										+ this.geometryName);
+								var type = this.geometryTypes[geometry.CLASS_NAME];
+								var child = this.writeNode("gml:" + type,
+										geometry, node);
+								if (this.srsName) {
+									child.setAttribute("srsName", this.srsName)
+								}
+								return node
+							},
+							"_attribute" : function(obj) {
+								return this.createElementNSPlus("feature:"
+										+ obj.name, {
+									value : obj.value
+								})
+							}
+						},
+						"wfs" : {
+							"FeatureCollection" : function(features) {
+								var node = this
+										.createElementNSPlus("wfs:FeatureCollection");
+								for (var i = 0, len = features.length; i < len; ++i) {
+									this.writeNode("gml:featureMember",
+											features[i], node)
+								}
+								return node
+							}
+						}
+					},
+					setGeometryTypes : function() {
+						this.geometryTypes = {
+							"UTISMap.Geometry.Point" : "Point",
+							"UTISMap.Geometry.MultiPoint" : "MultiPoint",
+							"UTISMap.Geometry.LineString" : "LineString",
+							"UTISMap.Geometry.MultiLineString" : "MultiLineString",
+							"UTISMap.Geometry.Polygon" : "Polygon",
+							"UTISMap.Geometry.MultiPolygon" : "MultiPolygon",
+							"UTISMap.Geometry.Collection" : "GeometryCollection"
+						}
+					},
+					CLASS_NAME : "UTISMap.Format.GML.Base"
+				});
+UTISMap.Format.GML.v2 = UTISMap
+		.Class(
+				UTISMap.Format.GML.Base,
+				{
+					schemaLocation : "http://www.opengis.net/gml http://schemas.opengis.net/gml/2.1.2/feature.xsd",
+					initialize : function(options) {
+						UTISMap.Format.GML.Base.prototype.initialize.apply(
+								this, [ options ])
+					},
+					readers : {
+						"gml" : UTISMap.Util.applyDefaults({
+							"outerBoundaryIs" : function(node, container) {
+								var obj = {};
+								this.readChildNodes(node, obj);
+								container.outer = obj.components[0]
+							},
+							"innerBoundaryIs" : function(node, container) {
+								var obj = {};
+								this.readChildNodes(node, obj);
+								container.inner.push(obj.components[0])
+							},
+							"Box" : function(node, container) {
+								var obj = {};
+								this.readChildNodes(node, obj);
+								if (!container.components) {
+									container.components = []
+								}
+								var min = obj.points[0];
+								var max = obj.points[1];
+								container.components.push(new UTISMap.Bounds(
+										min.x, min.y, max.x, max.y))
+							}
+						}, UTISMap.Format.GML.Base.prototype.readers["gml"]),
+						"feature" : UTISMap.Format.GML.Base.prototype.readers["feature"],
+						"wfs" : UTISMap.Format.GML.Base.prototype.readers["wfs"]
+					},
+					write : function(features) {
+						var name;
+						if (UTISMap.Util.isArray(features)) {
+							name = "wfs:FeatureCollection"
+						} else {
+							name = "gml:featureMember"
+						}
+						var root = this.writeNode(name, features);
+						this.setAttributeNS(root, this.namespaces["xsi"],
+								"xsi:schemaLocation", this.schemaLocation);
+						return UTISMap.Format.XML.prototype.write.apply(this,
+								[ root ])
+					},
+					writers : {
+						"gml" : UTISMap.Util
+								.applyDefaults(
+										{
+											"Point" : function(geometry) {
+												var node = this
+														.createElementNSPlus("gml:Point");
+												this.writeNode("coordinates",
+														[ geometry ], node);
+												return node
+											},
+											"coordinates" : function(points) {
+												var numPoints = points.length;
+												var parts = new Array(numPoints);
+												var point;
+												for (var i = 0; i < numPoints; ++i) {
+													point = points[i];
+													if (this.xy) {
+														parts[i] = point.x
+																+ "," + point.y
+													} else {
+														parts[i] = point.y
+																+ "," + point.x
+													}
+													if (point.z != undefined) {
+														parts[i] += ","
+																+ point.z
+													}
+												}
+												return this
+														.createElementNSPlus(
+																"gml:coordinates",
+																{
+																	attributes : {
+																		decimal : ".",
+																		cs : ",",
+																		ts : " "
+																	},
+																	value : (numPoints == 1) ? parts[0]
+																			: parts
+																					.join(" ")
+																})
+											},
+											"LineString" : function(geometry) {
+												var node = this
+														.createElementNSPlus("gml:LineString");
+												this.writeNode("coordinates",
+														geometry.components,
+														node);
+												return node
+											},
+											"Polygon" : function(geometry) {
+												var node = this
+														.createElementNSPlus("gml:Polygon");
+												this.writeNode(
+														"outerBoundaryIs",
+														geometry.components[0],
+														node);
+												for (var i = 1; i < geometry.components.length; ++i) {
+													this
+															.writeNode(
+																	"innerBoundaryIs",
+																	geometry.components[i],
+																	node)
+												}
+												return node
+											},
+											"outerBoundaryIs" : function(ring) {
+												var node = this
+														.createElementNSPlus("gml:outerBoundaryIs");
+												this.writeNode("LinearRing",
+														ring, node);
+												return node
+											},
+											"innerBoundaryIs" : function(ring) {
+												var node = this
+														.createElementNSPlus("gml:innerBoundaryIs");
+												this.writeNode("LinearRing",
+														ring, node);
+												return node
+											},
+											"LinearRing" : function(ring) {
+												var node = this
+														.createElementNSPlus("gml:LinearRing");
+												this.writeNode("coordinates",
+														ring.components, node);
+												return node
+											},
+											"Box" : function(bounds) {
+												var node = this
+														.createElementNSPlus("gml:Box");
+												this.writeNode("coordinates", [
+														{
+															x : bounds.left,
+															y : bounds.bottom
+														}, {
+															x : bounds.right,
+															y : bounds.top
+														} ], node);
+												if (this.srsName) {
+													node.setAttribute(
+															"srsName",
+															this.srsName)
+												}
+												return node
+											}
+										},
+										UTISMap.Format.GML.Base.prototype.writers["gml"]),
+						"feature" : UTISMap.Format.GML.Base.prototype.writers["feature"],
+						"wfs" : UTISMap.Format.GML.Base.prototype.writers["wfs"]
+					},
+					CLASS_NAME : "UTISMap.Format.GML.v2"
+				});
+UTISMap.Format.GML.v3 = UTISMap
+		.Class(
+				UTISMap.Format.GML.Base,
+				{
+					schemaLocation : "http://www.opengis.net/gml http://schemas.opengis.net/gml/3.1.1/profiles/gmlsfProfile/1.0.0/gmlsf.xsd",
+					curve : false,
+					multiCurve : true,
+					surface : false,
+					multiSurface : true,
+					initialize : function(options) {
+						UTISMap.Format.GML.Base.prototype.initialize.apply(
+								this, [ options ])
+					},
+					readers : {
+						"gml" : UTISMap.Util
+								.applyDefaults(
+										{
+											"_inherit" : function(node, obj,
+													container) {
+												var dim = parseInt(
+														node
+																.getAttribute("srsDimension"),
+														10)
+														|| (container && container.srsDimension);
+												if (dim) {
+													obj.srsDimension = dim
+												}
+											},
+											"featureMembers" : function(node,
+													obj) {
+												this.readChildNodes(node, obj)
+											},
+											"Curve" : function(node, container) {
+												var obj = {
+													points : []
+												};
+												this.readers.gml._inherit
+														.apply(
+																this,
+																[ node, obj,
+																		container ]);
+												this.readChildNodes(node, obj);
+												if (!container.components) {
+													container.components = []
+												}
+												container.components
+														.push(new UTISMap.Geometry.LineString(
+																obj.points))
+											},
+											"segments" : function(node, obj) {
+												this.readChildNodes(node, obj)
+											},
+											"LineStringSegment" : function(
+													node, container) {
+												var obj = {};
+												this.readChildNodes(node, obj);
+												if (obj.points) {
+													Array.prototype.push.apply(
+															container.points,
+															obj.points)
+												}
+											},
+											"pos" : function(node, obj) {
+												var str = this.getChildValue(
+														node).replace(
+														this.regExes.trimSpace,
+														"");
+												var coords = str
+														.split(this.regExes.splitSpace);
+												var point;
+												if (this.xy) {
+													point = new UTISMap.Geometry.Point(
+															coords[0],
+															coords[1],
+															coords[2])
+												} else {
+													point = new UTISMap.Geometry.Point(
+															coords[1],
+															coords[0],
+															coords[2])
+												}
+												obj.points = [ point ]
+											},
+											"posList" : function(node, obj) {
+												var str = this.getChildValue(
+														node).replace(
+														this.regExes.trimSpace,
+														"");
+												var coords = str
+														.split(this.regExes.splitSpace);
+												var dim = obj.srsDimension
+														|| parseInt(
+																node
+																		.getAttribute("srsDimension")
+																		|| node
+																				.getAttribute("dimension"),
+																10) || 2;
+												var j, x, y, z;
+												var numPoints = coords.length
+														/ dim;
+												var points = new Array(
+														numPoints);
+												for (var i = 0, len = coords.length; i < len; i += dim) {
+													x = coords[i];
+													y = coords[i + 1];
+													z = (dim == 2) ? undefined
+															: coords[i + 2];
+													if (this.xy) {
+														points[i / dim] = new UTISMap.Geometry.Point(
+																x, y, z)
+													} else {
+														points[i / dim] = new UTISMap.Geometry.Point(
+																y, x, z)
+													}
+												}
+												obj.points = points
+											},
+											"Surface" : function(node, obj) {
+												this.readChildNodes(node, obj)
+											},
+											"patches" : function(node, obj) {
+												this.readChildNodes(node, obj)
+											},
+											"PolygonPatch" : function(node, obj) {
+												this.readers.gml.Polygon.apply(
+														this, [ node, obj ])
+											},
+											"exterior" : function(node,
+													container) {
+												var obj = {};
+												this.readChildNodes(node, obj);
+												container.outer = obj.components[0]
+											},
+											"interior" : function(node,
+													container) {
+												var obj = {};
+												this.readChildNodes(node, obj);
+												container.inner
+														.push(obj.components[0])
+											},
+											"MultiCurve" : function(node,
+													container) {
+												var obj = {
+													components : []
+												};
+												this.readers.gml._inherit
+														.apply(
+																this,
+																[ node, obj,
+																		container ]);
+												this.readChildNodes(node, obj);
+												if (obj.components.length > 0) {
+													container.components = [ new UTISMap.Geometry.MultiLineString(
+															obj.components) ]
+												}
+											},
+											"curveMember" : function(node, obj) {
+												this.readChildNodes(node, obj)
+											},
+											"MultiSurface" : function(node,
+													container) {
+												var obj = {
+													components : []
+												};
+												this.readers.gml._inherit
+														.apply(
+																this,
+																[ node, obj,
+																		container ]);
+												this.readChildNodes(node, obj);
+												if (obj.components.length > 0) {
+													container.components = [ new UTISMap.Geometry.MultiPolygon(
+															obj.components) ]
+												}
+											},
+											"surfaceMember" : function(node,
+													obj) {
+												this.readChildNodes(node, obj)
+											},
+											"surfaceMembers" : function(node,
+													obj) {
+												this.readChildNodes(node, obj)
+											},
+											"pointMembers" : function(node, obj) {
+												this.readChildNodes(node, obj)
+											},
+											"lineStringMembers" : function(
+													node, obj) {
+												this.readChildNodes(node, obj)
+											},
+											"polygonMembers" : function(node,
+													obj) {
+												this.readChildNodes(node, obj)
+											},
+											"geometryMembers" : function(node,
+													obj) {
+												this.readChildNodes(node, obj)
+											},
+											"Envelope" : function(node,
+													container) {
+												var obj = {
+													points : new Array(2)
+												};
+												this.readChildNodes(node, obj);
+												if (!container.components) {
+													container.components = []
+												}
+												var min = obj.points[0];
+												var max = obj.points[1];
+												container.components
+														.push(new UTISMap.Bounds(
+																min.x, min.y,
+																max.x, max.y))
+											},
+											"lowerCorner" : function(node,
+													container) {
+												var obj = {};
+												this.readers.gml.pos.apply(
+														this, [ node, obj ]);
+												container.points[0] = obj.points[0]
+											},
+											"upperCorner" : function(node,
+													container) {
+												var obj = {};
+												this.readers.gml.pos.apply(
+														this, [ node, obj ]);
+												container.points[1] = obj.points[0]
+											}
+										},
+										UTISMap.Format.GML.Base.prototype.readers["gml"]),
+						"feature" : UTISMap.Format.GML.Base.prototype.readers["feature"],
+						"wfs" : UTISMap.Format.GML.Base.prototype.readers["wfs"]
+					},
+					write : function(features) {
+						var name;
+						if (UTISMap.Util.isArray(features)) {
+							name = "featureMembers"
+						} else {
+							name = "featureMember"
+						}
+						var root = this.writeNode("gml:" + name, features);
+						this.setAttributeNS(root, this.namespaces["xsi"],
+								"xsi:schemaLocation", this.schemaLocation);
+						return UTISMap.Format.XML.prototype.write.apply(this,
+								[ root ])
+					},
+					writers : {
+						"gml" : UTISMap.Util
+								.applyDefaults(
+										{
+											"featureMembers" : function(
+													features) {
+												var node = this
+														.createElementNSPlus("gml:featureMembers");
+												for (var i = 0, len = features.length; i < len; ++i) {
+													this
+															.writeNode(
+																	"feature:_typeName",
+																	features[i],
+																	node)
+												}
+												return node
+											},
+											"Point" : function(geometry) {
+												var node = this
+														.createElementNSPlus("gml:Point");
+												this.writeNode("pos", geometry,
+														node);
+												return node
+											},
+											"pos" : function(point) {
+												var pos = (this.xy) ? (point.x
+														+ " " + point.y)
+														: (point.y + " " + point.x);
+												return this
+														.createElementNSPlus(
+																"gml:pos", {
+																	value : pos
+																})
+											},
+											"LineString" : function(geometry) {
+												var node = this
+														.createElementNSPlus("gml:LineString");
+												this.writeNode("posList",
+														geometry.components,
+														node);
+												return node
+											},
+											"Curve" : function(geometry) {
+												var node = this
+														.createElementNSPlus("gml:Curve");
+												this.writeNode("segments",
+														geometry, node);
+												return node
+											},
+											"segments" : function(geometry) {
+												var node = this
+														.createElementNSPlus("gml:segments");
+												this.writeNode(
+														"LineStringSegment",
+														geometry, node);
+												return node
+											},
+											"LineStringSegment" : function(
+													geometry) {
+												var node = this
+														.createElementNSPlus("gml:LineStringSegment");
+												this.writeNode("posList",
+														geometry.components,
+														node);
+												return node
+											},
+											"posList" : function(points) {
+												var len = points.length;
+												var parts = new Array(len);
+												var point;
+												for (var i = 0; i < len; ++i) {
+													point = points[i];
+													if (this.xy) {
+														parts[i] = point.x
+																+ " " + point.y
+													} else {
+														parts[i] = point.y
+																+ " " + point.x
+													}
+												}
+												return this
+														.createElementNSPlus(
+																"gml:posList",
+																{
+																	value : parts
+																			.join(" ")
+																})
+											},
+											"Surface" : function(geometry) {
+												var node = this
+														.createElementNSPlus("gml:Surface");
+												this.writeNode("patches",
+														geometry, node);
+												return node
+											},
+											"patches" : function(geometry) {
+												var node = this
+														.createElementNSPlus("gml:patches");
+												this.writeNode("PolygonPatch",
+														geometry, node);
+												return node
+											},
+											"PolygonPatch" : function(geometry) {
+												var node = this
+														.createElementNSPlus(
+																"gml:PolygonPatch",
+																{
+																	attributes : {
+																		interpolation : "planar"
+																	}
+																});
+												this.writeNode("exterior",
+														geometry.components[0],
+														node);
+												for (var i = 1, len = geometry.components.length; i < len; ++i) {
+													this
+															.writeNode(
+																	"interior",
+																	geometry.components[i],
+																	node)
+												}
+												return node
+											},
+											"Polygon" : function(geometry) {
+												var node = this
+														.createElementNSPlus("gml:Polygon");
+												this.writeNode("exterior",
+														geometry.components[0],
+														node);
+												for (var i = 1, len = geometry.components.length; i < len; ++i) {
+													this
+															.writeNode(
+																	"interior",
+																	geometry.components[i],
+																	node)
+												}
+												return node
+											},
+											"exterior" : function(ring) {
+												var node = this
+														.createElementNSPlus("gml:exterior");
+												this.writeNode("LinearRing",
+														ring, node);
+												return node
+											},
+											"interior" : function(ring) {
+												var node = this
+														.createElementNSPlus("gml:interior");
+												this.writeNode("LinearRing",
+														ring, node);
+												return node
+											},
+											"LinearRing" : function(ring) {
+												var node = this
+														.createElementNSPlus("gml:LinearRing");
+												this.writeNode("posList",
+														ring.components, node);
+												return node
+											},
+											"MultiCurve" : function(geometry) {
+												var node = this
+														.createElementNSPlus("gml:MultiCurve");
+												var components = geometry.components
+														|| [ geometry ];
+												for (var i = 0, len = components.length; i < len; ++i) {
+													this
+															.writeNode(
+																	"curveMember",
+																	components[i],
+																	node)
+												}
+												return node
+											},
+											"curveMember" : function(geometry) {
+												var node = this
+														.createElementNSPlus("gml:curveMember");
+												if (this.curve) {
+													this.writeNode("Curve",
+															geometry, node)
+												} else {
+													this.writeNode(
+															"LineString",
+															geometry, node)
+												}
+												return node
+											},
+											"MultiSurface" : function(geometry) {
+												var node = this
+														.createElementNSPlus("gml:MultiSurface");
+												var components = geometry.components
+														|| [ geometry ];
+												for (var i = 0, len = components.length; i < len; ++i) {
+													this
+															.writeNode(
+																	"surfaceMember",
+																	components[i],
+																	node)
+												}
+												return node
+											},
+											"surfaceMember" : function(polygon) {
+												var node = this
+														.createElementNSPlus("gml:surfaceMember");
+												if (this.surface) {
+													this.writeNode("Surface",
+															polygon, node)
+												} else {
+													this.writeNode("Polygon",
+															polygon, node)
+												}
+												return node
+											},
+											"Envelope" : function(bounds) {
+												var node = this
+														.createElementNSPlus("gml:Envelope");
+												this.writeNode("lowerCorner",
+														bounds, node);
+												this.writeNode("upperCorner",
+														bounds, node);
+												if (this.srsName) {
+													node.setAttribute(
+															"srsName",
+															this.srsName)
+												}
+												return node
+											},
+											"lowerCorner" : function(bounds) {
+												var pos = (this.xy) ? (bounds.left
+														+ " " + bounds.bottom)
+														: (bounds.bottom + " " + bounds.left);
+												return this
+														.createElementNSPlus(
+																"gml:lowerCorner",
+																{
+																	value : pos
+																})
+											},
+											"upperCorner" : function(bounds) {
+												var pos = (this.xy) ? (bounds.right
+														+ " " + bounds.top)
+														: (bounds.top + " " + bounds.right);
+												return this
+														.createElementNSPlus(
+																"gml:upperCorner",
+																{
+																	value : pos
+																})
+											}
+										},
+										UTISMap.Format.GML.Base.prototype.writers["gml"]),
+						"feature" : UTISMap.Format.GML.Base.prototype.writers["feature"],
+						"wfs" : UTISMap.Format.GML.Base.prototype.writers["wfs"]
+					},
+					setGeometryTypes : function() {
+						this.geometryTypes = {
+							"UTISMap.Geometry.Point" : "Point",
+							"UTISMap.Geometry.MultiPoint" : "MultiPoint",
+							"UTISMap.Geometry.LineString" : (this.curve === true) ? "Curve"
+									: "LineString",
+							"UTISMap.Geometry.MultiLineString" : (this.multiCurve === false) ? "MultiLineString"
+									: "MultiCurve",
+							"UTISMap.Geometry.Polygon" : (this.surface === true) ? "Surface"
+									: "Polygon",
+							"UTISMap.Geometry.MultiPolygon" : (this.multiSurface === false) ? "MultiPolygon"
+									: "MultiSurface",
+							"UTISMap.Geometry.Collection" : "GeometryCollection"
+						}
+					},
+					CLASS_NAME : "UTISMap.Format.GML.v3"
+				});
+UTISMap.Format.EncodedPolyline = UTISMap
+		.Class(
+				UTISMap.Format,
+				{
+					geometryType : "linestring",
+					initialize : function(options) {
+						UTISMap.Format.prototype.initialize.apply(this,
+								[ options ])
+					},
+					read : function(encoded) {
+						var geomType;
+						if (this.geometryType == "linestring")
+							geomType = UTISMap.Geometry.LineString;
+						else if (this.geometryType == "linearring")
+							geomType = UTISMap.Geometry.LinearRing;
+						else if (this.geometryType == "multipoint")
+							geomType = UTISMap.Geometry.MultiPoint;
+						else if (this.geometryType != "point"
+								&& this.geometryType != "polygon")
+							return null;
+						var flatPoints = this.decodeDeltas(encoded, 2);
+						var flatPointsLength = flatPoints.length;
+						var pointGeometries = [];
+						for (var i = 0; i + 1 < flatPointsLength;) {
+							var y = flatPoints[i++], x = flatPoints[i++];
+							pointGeometries.push(new UTISMap.Geometry.Point(x,
+									y))
+						}
+						if (this.geometryType == "point")
+							return new UTISMap.Feature.Vector(
+									pointGeometries[0]);
+						if (this.geometryType == "polygon")
+							return new UTISMap.Feature.Vector(
+									new UTISMap.Geometry.Polygon(
+											[ new UTISMap.Geometry.LinearRing(
+													pointGeometries) ]));
+						return new UTISMap.Feature.Vector(new geomType(
+								pointGeometries))
+					},
+					decode : function(encoded, dims) {
+						var flatPoints = this.decodeDeltas(encoded, dims, 1);
+						var flatPointsLength = flatPoints.length;
+						var points = [];
+						for (var i = 0; i + (dims - 1) < flatPointsLength;) {
+							var point = [];
+							for (var dim = 0; dim < dims; ++dim) {
+								point.push(flatPoints[i++])
+							}
+							points.push(point)
+						}
+						return points
+					},
+					write : function(features) {
+						var feature;
+						if (features.constructor == Array)
+							feature = features[0];
+						else
+							feature = features;
+						var geometry = feature.geometry;
+						var type = geometry.CLASS_NAME.split('.')[2]
+								.toLowerCase();
+						var pointGeometries;
+						if (type == "point")
+							pointGeometries = new Array(geometry);
+						else if (type == "linestring" || type == "linearring"
+								|| type == "multipoint")
+							pointGeometries = geometry.components;
+						else if (type == "polygon")
+							pointGeometries = geometry.components[0].components;
+						else
+							return null;
+						var flatPoints = [];
+						var pointGeometriesLength = pointGeometries.length;
+						for (var i = 0; i < pointGeometriesLength; ++i) {
+							var pointGeometry = pointGeometries[i];
+							flatPoints.push(pointGeometry.y);
+							flatPoints.push(pointGeometry.x)
+						}
+						return this.encodeDeltas(flatPoints, 2)
+					},
+					encode : function(points, dims) {
+						var flatPoints = [];
+						var pointsLength = points.length;
+						for (var i = 0; i < pointsLength; ++i) {
+							var point = points[i];
+							for (var dim = 0; dim < dims; ++dim) {
+								flatPoints.push(point[dim])
+							}
+						}
+						return this.encodeDeltas(flatPoints, dims, 1)
+					},
+					encodeDeltas : function(numbers, dimension, opt_factor) {
+						var factor = opt_factor || 1e5;
+						var d;
+						var lastNumbers = new Array(dimension);
+						for (d = 0; d < dimension; ++d) {
+							lastNumbers[d] = 0
+						}
+						var numbersLength = numbers.length;
+						for (var i = 0; i < numbersLength;) {
+							for (d = 0; d < dimension; ++d, ++i) {
+								var num = numbers[i];
+								var delta = num - lastNumbers[d];
+								lastNumbers[d] = num;
+								numbers[i] = delta
+							}
+						}
+						return this.encodeFloats(numbers, factor)
+					},
+					decodeDeltas : function(encoded, dimension, opt_factor) {
+						var factor = opt_factor || 1e5;
+						var d;
+						var lastNumbers = new Array(dimension);
+						for (d = 0; d < dimension; ++d) {
+							lastNumbers[d] = 0
+						}
+						var numbers = this.decodeFloats(encoded, factor);
+						var numbersLength = numbers.length;
+						for (var i = 0; i < numbersLength;) {
+							for (d = 0; d < dimension; ++d, ++i) {
+								lastNumbers[d] += numbers[i];
+								numbers[i] = lastNumbers[d]
+							}
+						}
+						return numbers
+					},
+					encodeFloats : function(numbers, opt_factor) {
+						var factor = opt_factor || 1e5;
+						var numbersLength = numbers.length;
+						for (var i = 0; i < numbersLength; ++i) {
+							numbers[i] = Math.round(numbers[i] * factor)
+						}
+						return this.encodeSignedIntegers(numbers)
+					},
+					decodeFloats : function(encoded, opt_factor) {
+						var factor = opt_factor || 1e5;
+						var numbers = this.decodeSignedIntegers(encoded);
+						var numbersLength = numbers.length;
+						for (var i = 0; i < numbersLength; ++i) {
+							numbers[i] /= factor
+						}
+						return numbers
+					},
+					encodeSignedIntegers : function(numbers) {
+						var numbersLength = numbers.length;
+						for (var i = 0; i < numbersLength; ++i) {
+							var num = numbers[i];
+							var signedNum = num << 1;
+							if (num < 0) {
+								signedNum = ~(signedNum)
+							}
+							numbers[i] = signedNum
+						}
+						return this.encodeUnsignedIntegers(numbers)
+					},
+					decodeSignedIntegers : function(encoded) {
+						var numbers = this.decodeUnsignedIntegers(encoded);
+						var numbersLength = numbers.length;
+						for (var i = 0; i < numbersLength; ++i) {
+							var num = numbers[i];
+							numbers[i] = (num & 1) ? ~(num >> 1) : (num >> 1)
+						}
+						return numbers
+					},
+					encodeUnsignedIntegers : function(numbers) {
+						var encoded = '';
+						var numbersLength = numbers.length;
+						for (var i = 0; i < numbersLength; ++i) {
+							encoded += this.encodeUnsignedInteger(numbers[i])
+						}
+						return encoded
+					},
+					decodeUnsignedIntegers : function(encoded) {
+						var numbers = [];
+						var current = 0;
+						var shift = 0;
+						var encodedLength = encoded.length;
+						for (var i = 0; i < encodedLength; ++i) {
+							var b = encoded.charCodeAt(i) - 63;
+							current |= (b & 0x1f) << shift;
+							if (b < 0x20) {
+								numbers.push(current);
+								current = 0;
+								shift = 0
+							} else {
+								shift += 5
+							}
+						}
+						return numbers
+					},
+					encodeFloat : function(num, opt_factor) {
+						num = Math.round(num * (opt_factor || 1e5));
+						return this.encodeSignedInteger(num)
+					},
+					decodeFloat : function(encoded, opt_factor) {
+						var result = this.decodeSignedInteger(encoded);
+						return result / (opt_factor || 1e5)
+					},
+					encodeSignedInteger : function(num) {
+						var signedNum = num << 1;
+						if (num < 0) {
+							signedNum = ~(signedNum)
+						}
+						return this.encodeUnsignedInteger(signedNum)
+					},
+					decodeSignedInteger : function(encoded) {
+						var result = this.decodeUnsignedInteger(encoded);
+						return ((result & 1) ? ~(result >> 1) : (result >> 1))
+					},
+					encodeUnsignedInteger : function(num) {
+						var value, encoded = '';
+						while (num >= 0x20) {
+							value = (0x20 | (num & 0x1f)) + 63;
+							encoded += (String.fromCharCode(value));
+							num >>= 5
+						}
+						value = num + 63;
+						encoded += (String.fromCharCode(value));
+						return encoded
+					},
+					decodeUnsignedInteger : function(encoded) {
+						var result = 0;
+						var shift = 0;
+						var encodedLength = encoded.length;
+						for (var i = 0; i < encodedLength; ++i) {
+							var b = encoded.charCodeAt(i) - 63;
+							result |= (b & 0x1f) << shift;
+							if (b < 0x20)
+								break;
+							shift += 5
+						}
+						return result
+					},
+					CLASS_NAME : "UTISMap.Format.EncodedPolyline"
+				});
+UTISMap.Format.KML = UTISMap
+		.Class(
+				UTISMap.Format.XML,
+				{
+					namespaces : {
+						kml : "http://www.opengis.net/kml/2.2",
+						gx : "http://www.google.com/kml/ext/2.2"
+					},
+					kmlns : "http://earth.google.com/kml/2.0",
+					placemarksDesc : "No description available",
+					foldersName : "UTISMap export",
+					foldersDesc : "Exported on " + new Date(),
+					extractAttributes : true,
+					kvpAttributes : false,
+					extractStyles : false,
+					extractTracks : false,
+					trackAttributes : null,
+					internalns : null,
+					features : null,
+					styles : null,
+					styleBaseUrl : "",
+					fetched : null,
+					maxDepth : 0,
+					initialize : function(options) {
+						this.regExes = {
+							trimSpace : (/^\s*|\s*$/g),
+							removeSpace : (/\s*/g),
+							splitSpace : (/\s+/),
+							trimComma : (/\s*,\s*/g),
+							kmlColor : (/(\w{2})(\w{2})(\w{2})(\w{2})/),
+							kmlIconPalette : (/root:\/\/icons\/palette-(\d+)(\.\w+)/),
+							straightBracket : (/\$\[(.*?)\]/g)
+						};
+						this.externalProjection = new UTISMap.Projection(
+								"EPSG:4326");
+						UTISMap.Format.XML.prototype.initialize.apply(this,
+								[ options ])
+					},
+					read : function(data) {
+						this.features = [];
+						this.styles = {};
+						this.fetched = {};
+						var options = {
+							depth : 0,
+							styleBaseUrl : this.styleBaseUrl
+						};
+						return this.parseData(data, options)
+					},
+					parseData : function(data, options) {
+						if (typeof data == "string") {
+							data = UTISMap.Format.XML.prototype.read.apply(
+									this, [ data ])
+						}
+						var types = [ "Link", "NetworkLink", "Style",
+								"StyleMap", "Placemark" ];
+						for (var i = 0, len = types.length; i < len; ++i) {
+							var type = types[i];
+							var nodes = this.getElementsByTagNameNS(data, "*",
+									type);
+							if (nodes.length == 0) {
+								continue
+							}
+							switch (type.toLowerCase()) {
+							case "link":
+							case "networklink":
+								this.parseLinks(nodes, options);
+								break;
+							case "style":
+								if (this.extractStyles) {
+									this.parseStyles(nodes, options)
+								}
+								break;
+							case "stylemap":
+								if (this.extractStyles) {
+									this.parseStyleMaps(nodes, options)
+								}
+								break;
+							case "placemark":
+								this.parseFeatures(nodes, options);
+								break
+							}
+						}
+						return this.features
+					},
+					parseLinks : function(nodes, options) {
+						if (options.depth >= this.maxDepth) {
+							return false
+						}
+						var newOptions = UTISMap.Util.extend({}, options);
+						newOptions.depth++;
+						for (var i = 0, len = nodes.length; i < len; i++) {
+							var href = this
+									.parseProperty(nodes[i], "*", "href");
+							if (href && !this.fetched[href]) {
+								this.fetched[href] = true;
+								var data = this.fetchLink(href);
+								if (data) {
+									this.parseData(data, newOptions)
+								}
+							}
+						}
+					},
+					fetchLink : function(href) {
+						var request = UTISMap.Request.GET({
+							url : href,
+							async : false
+						});
+						if (request) {
+							return request.responseText
+						}
+					},
+					parseStyles : function(nodes, options) {
+						for (var i = 0, len = nodes.length; i < len; i++) {
+							var style = this.parseStyle(nodes[i]);
+							if (style) {
+								var styleName = (options.styleBaseUrl || "")
+										+ "#" + style.id;
+								this.styles[styleName] = style
+							}
+						}
+					},
+					parseKmlColor : function(kmlColor) {
+						var color = null;
+						if (kmlColor) {
+							var matches = kmlColor.match(this.regExes.kmlColor);
+							if (matches) {
+								color = {
+									color : '#' + matches[4] + matches[3]
+											+ matches[2],
+									opacity : parseInt(matches[1], 16) / 255
+								}
+							}
+						}
+						return color
+					},
+					parseStyle : function(node) {
+						var style = {};
+						var types = [ "LineStyle", "PolyStyle", "IconStyle",
+								"BalloonStyle", "LabelStyle" ];
+						var type, styleTypeNode, nodeList, geometry, parser;
+						for (var i = 0, len = types.length; i < len; ++i) {
+							type = types[i];
+							styleTypeNode = this.getElementsByTagNameNS(node,
+									"*", type)[0];
+							if (!styleTypeNode) {
+								continue
+							}
+							switch (type.toLowerCase()) {
+							case "linestyle":
+								var kmlColor = this.parseProperty(
+										styleTypeNode, "*", "color");
+								var color = this.parseKmlColor(kmlColor);
+								if (color) {
+									style["strokeColor"] = color.color;
+									style["strokeOpacity"] = color.opacity
+								}
+								var width = this.parseProperty(styleTypeNode,
+										"*", "width");
+								if (width) {
+									style["strokeWidth"] = width
+								}
+								break;
+							case "polystyle":
+								var kmlColor = this.parseProperty(
+										styleTypeNode, "*", "color");
+								var color = this.parseKmlColor(kmlColor);
+								if (color) {
+									style["fillOpacity"] = color.opacity;
+									style["fillColor"] = color.color
+								}
+								var fill = this.parseProperty(styleTypeNode,
+										"*", "fill");
+								if (fill == "0") {
+									style["fillColor"] = "none"
+								}
+								var outline = this.parseProperty(styleTypeNode,
+										"*", "outline");
+								if (outline == "0") {
+									style["strokeWidth"] = "0"
+								}
+								break;
+							case "iconstyle":
+								var scale = parseFloat(this.parseProperty(
+										styleTypeNode, "*", "scale") || 1);
+								var width = 32 * scale;
+								var height = 32 * scale;
+								var iconNode = this.getElementsByTagNameNS(
+										styleTypeNode, "*", "Icon")[0];
+								if (iconNode) {
+									var href = this.parseProperty(iconNode,
+											"*", "href");
+									if (href) {
+										var w = this.parseProperty(iconNode,
+												"*", "w");
+										var h = this.parseProperty(iconNode,
+												"*", "h");
+										var google = "http://maps.google.com/mapfiles/kml";
+										if (UTISMap.String.startsWith(href,
+												google)
+												&& !w && !h) {
+											w = 64;
+											h = 64;
+											scale = scale / 2
+										}
+										w = w || h;
+										h = h || w;
+										if (w) {
+											width = parseInt(w) * scale
+										}
+										if (h) {
+											height = parseInt(h) * scale
+										}
+										var matches = href
+												.match(this.regExes.kmlIconPalette);
+										if (matches) {
+											var palette = matches[1];
+											var file_extension = matches[2];
+											var x = this.parseProperty(
+													iconNode, "*", "x");
+											var y = this.parseProperty(
+													iconNode, "*", "y");
+											var posX = x ? x / 32 : 0;
+											var posY = y ? (7 - y / 32) : 7;
+											var pos = posY * 8 + posX;
+											href = "http://maps.google.com/mapfiles/kml/pal"
+													+ palette
+													+ "/icon"
+													+ pos
+													+ file_extension
+										}
+										style["graphicOpacity"] = 1;
+										style["externalGraphic"] = href
+									}
+								}
+								var hotSpotNode = this.getElementsByTagNameNS(
+										styleTypeNode, "*", "hotSpot")[0];
+								if (hotSpotNode) {
+									var x = parseFloat(hotSpotNode
+											.getAttribute("x"));
+									var y = parseFloat(hotSpotNode
+											.getAttribute("y"));
+									var xUnits = hotSpotNode
+											.getAttribute("xunits");
+									if (xUnits == "pixels") {
+										style["graphicXOffset"] = -x * scale
+									} else if (xUnits == "insetPixels") {
+										style["graphicXOffset"] = -width
+												+ (x * scale)
+									} else if (xUnits == "fraction") {
+										style["graphicXOffset"] = -width * x
+									}
+									var yUnits = hotSpotNode
+											.getAttribute("yunits");
+									if (yUnits == "pixels") {
+										style["graphicYOffset"] = -height
+												+ (y * scale) + 1
+									} else if (yUnits == "insetPixels") {
+										style["graphicYOffset"] = -(y * scale) + 1
+									} else if (yUnits == "fraction") {
+										style["graphicYOffset"] = -height
+												* (1 - y) + 1
+									}
+								}
+								style["graphicWidth"] = width;
+								style["graphicHeight"] = height;
+								break;
+							case "balloonstyle":
+								var balloonStyle = UTISMap.Util
+										.getXmlNodeValue(styleTypeNode);
+								if (balloonStyle) {
+									style["balloonStyle"] = balloonStyle
+											.replace(
+													this.regExes.straightBracket,
+													"${$1}")
+								}
+								break;
+							case "labelstyle":
+								var kmlColor = this.parseProperty(
+										styleTypeNode, "*", "color");
+								var color = this.parseKmlColor(kmlColor);
+								if (color) {
+									style["fontColor"] = color.color;
+									style["fontOpacity"] = color.opacity
+								}
+								break;
+							default:
+							}
+						}
+						if (!style["strokeColor"] && style["fillColor"]) {
+							style["strokeColor"] = style["fillColor"]
+						}
+						var id = node.getAttribute("id");
+						if (id && style) {
+							style.id = id
+						}
+						return style
+					},
+					parseStyleMaps : function(nodes, options) {
+						for (var i = 0, len = nodes.length; i < len; i++) {
+							var node = nodes[i];
+							var pairs = this.getElementsByTagNameNS(node, "*",
+									"Pair");
+							var id = node.getAttribute("id");
+							for (var j = 0, jlen = pairs.length; j < jlen; j++) {
+								var pair = pairs[j];
+								var key = this.parseProperty(pair, "*", "key");
+								var styleUrl = this.parseProperty(pair, "*",
+										"styleUrl");
+								if (styleUrl && key == "normal") {
+									this.styles[(options.styleBaseUrl || "")
+											+ "#" + id] = this.styles[(options.styleBaseUrl || "")
+											+ styleUrl]
+								}
+							}
+						}
+					},
+					parseFeatures : function(nodes, options) {
+						var features = [];
+						for (var i = 0, len = nodes.length; i < len; i++) {
+							var featureNode = nodes[i];
+							var feature = this.parseFeature.apply(this,
+									[ featureNode ]);
+							if (feature) {
+								if (this.extractStyles && feature.attributes
+										&& feature.attributes.styleUrl) {
+									feature.style = this.getStyle(
+											feature.attributes.styleUrl,
+											options)
+								}
+								if (this.extractStyles) {
+									var inlineStyleNode = this
+											.getElementsByTagNameNS(
+													featureNode, "*", "Style")[0];
+									if (inlineStyleNode) {
+										var inlineStyle = this
+												.parseStyle(inlineStyleNode);
+										if (inlineStyle) {
+											feature.style = UTISMap.Util
+													.extend(feature.style,
+															inlineStyle)
+										}
+									}
+								}
+								if (this.extractTracks) {
+									var tracks = this.getElementsByTagNameNS(
+											featureNode, this.namespaces.gx,
+											"Track");
+									if (tracks && tracks.length > 0) {
+										var track = tracks[0];
+										var container = {
+											features : [],
+											feature : feature
+										};
+										this.readNode(track, container);
+										if (container.features.length > 0) {
+											features.push.apply(features,
+													container.features)
+										}
+									}
+								} else {
+									features.push(feature)
+								}
+							} else {
+								throw "Bad Placemark: " + i;
+							}
+						}
+						this.features = this.features.concat(features)
+					},
+					readers : {
+						"kml" : {
+							"when" : function(node, container) {
+								container.whens.push(UTISMap.Date.parse(this
+										.getChildValue(node)))
+							},
+							"_trackPointAttribute" : function(node, container) {
+								var name = node.nodeName.split(":").pop();
+								container.attributes[name].push(this
+										.getChildValue(node))
+							}
+						},
+						"gx" : {
+							"Track" : function(node, container) {
+								var obj = {
+									whens : [],
+									points : [],
+									angles : []
+								};
+								if (this.trackAttributes) {
+									var name;
+									obj.attributes = {};
+									for (var i = 0, ii = this.trackAttributes.length; i < ii; ++i) {
+										name = this.trackAttributes[i];
+										obj.attributes[name] = [];
+										if (!(name in this.readers.kml)) {
+											this.readers.kml[name] = this.readers.kml._trackPointAttribute
+										}
+									}
+								}
+								this.readChildNodes(node, obj);
+								if (obj.whens.length !== obj.points.length) {
+									throw new Error(
+											"gx:Track with unequal number of when ("
+													+ obj.whens.length
+													+ ") and gx:coord ("
+													+ obj.points.length
+													+ ") elements.");
+								}
+								var hasAngles = obj.angles.length > 0;
+								if (hasAngles
+										&& obj.whens.length !== obj.angles.length) {
+									throw new Error(
+											"gx:Track with unequal number of when ("
+													+ obj.whens.length
+													+ ") and gx:angles ("
+													+ obj.angles.length
+													+ ") elements.");
+								}
+								var feature, point, angles;
+								for (var i = 0, ii = obj.whens.length; i < ii; ++i) {
+									feature = container.feature.clone();
+									feature.fid = container.feature.fid
+											|| container.feature.id;
+									point = obj.points[i];
+									feature.geometry = point;
+									if ("z" in point) {
+										feature.attributes.altitude = point.z
+									}
+									if (this.internalProjection
+											&& this.externalProjection) {
+										feature.geometry.transform(
+												this.externalProjection,
+												this.internalProjection)
+									}
+									if (this.trackAttributes) {
+										for (var j = 0, jj = this.trackAttributes.length; j < jj; ++j) {
+											var name = this.trackAttributes[j];
+											feature.attributes[name] = obj.attributes[name][i]
+										}
+									}
+									feature.attributes.when = obj.whens[i];
+									feature.attributes.trackId = container.feature.id;
+									if (hasAngles) {
+										angles = obj.angles[i];
+										feature.attributes.heading = parseFloat(angles[0]);
+										feature.attributes.tilt = parseFloat(angles[1]);
+										feature.attributes.roll = parseFloat(angles[2])
+									}
+									container.features.push(feature)
+								}
+							},
+							"coord" : function(node, container) {
+								var str = this.getChildValue(node);
+								var coords = str.replace(
+										this.regExes.trimSpace, "")
+										.split(/\s+/);
+								var point = new UTISMap.Geometry.Point(
+										coords[0], coords[1]);
+								if (coords.length > 2) {
+									point.z = parseFloat(coords[2])
+								}
+								container.points.push(point)
+							},
+							"angles" : function(node, container) {
+								var str = this.getChildValue(node);
+								var parts = str.replace(this.regExes.trimSpace,
+										"").split(/\s+/);
+								container.angles.push(parts)
+							}
+						}
+					},
+					parseFeature : function(node) {
+						var order = [ "MultiGeometry", "Polygon", "LineString",
+								"Point" ];
+						var type, nodeList, geometry, parser;
+						for (var i = 0, len = order.length; i < len; ++i) {
+							type = order[i];
+							this.internalns = node.namespaceURI ? node.namespaceURI
+									: this.kmlns;
+							nodeList = this.getElementsByTagNameNS(node,
+									this.internalns, type);
+							if (nodeList.length > 0) {
+								var parser = this.parseGeometry[type
+										.toLowerCase()];
+								if (parser) {
+									geometry = parser.apply(this,
+											[ nodeList[0] ]);
+									if (this.internalProjection
+											&& this.externalProjection) {
+										geometry.transform(
+												this.externalProjection,
+												this.internalProjection)
+									}
+								} else {
+									throw new TypeError(
+											"Unsupported geometry type: "
+													+ type);
+								}
+								break
+							}
+						}
+						var attributes;
+						if (this.extractAttributes) {
+							attributes = this.parseAttributes(node)
+						}
+						var feature = new UTISMap.Feature.Vector(geometry,
+								attributes);
+						var fid = node.getAttribute("id")
+								|| node.getAttribute("name");
+						if (fid != null) {
+							feature.fid = fid
+						}
+						return feature
+					},
+					getStyle : function(styleUrl, options) {
+						var styleBaseUrl = UTISMap.Util.removeTail(styleUrl);
+						var newOptions = UTISMap.Util.extend({}, options);
+						newOptions.depth++;
+						newOptions.styleBaseUrl = styleBaseUrl;
+						if (!this.styles[styleUrl]
+								&& !UTISMap.String.startsWith(styleUrl, "#")
+								&& newOptions.depth <= this.maxDepth
+								&& !this.fetched[styleBaseUrl]) {
+							var data = this.fetchLink(styleBaseUrl);
+							if (data) {
+								this.parseData(data, newOptions)
+							}
+						}
+						var style = UTISMap.Util.extend({},
+								this.styles[styleUrl]);
+						return style
+					},
+					parseGeometry : {
+						point : function(node) {
+							var nodeList = this.getElementsByTagNameNS(node,
+									this.internalns, "coordinates");
+							var coords = [];
+							if (nodeList.length > 0) {
+								var coordString = nodeList[0].firstChild.nodeValue;
+								coordString = coordString.replace(
+										this.regExes.removeSpace, "");
+								coords = coordString.split(",")
+							}
+							var point = null;
+							if (coords.length > 1) {
+								if (coords.length == 2) {
+									coords[2] = null
+								}
+								point = new UTISMap.Geometry.Point(coords[0],
+										coords[1], coords[2])
+							} else {
+								throw "Bad coordinate string: " + coordString;
+							}
+							return point
+						},
+						linestring : function(node, ring) {
+							var nodeList = this.getElementsByTagNameNS(node,
+									this.internalns, "coordinates");
+							var line = null;
+							if (nodeList.length > 0) {
+								var coordString = this
+										.getChildValue(nodeList[0]);
+								coordString = coordString.replace(
+										this.regExes.trimSpace, "");
+								coordString = coordString.replace(
+										this.regExes.trimComma, ",");
+								var pointList = coordString
+										.split(this.regExes.splitSpace);
+								var numPoints = pointList.length;
+								var points = new Array(numPoints);
+								var coords, numCoords;
+								for (var i = 0; i < numPoints; ++i) {
+									coords = pointList[i].split(",");
+									numCoords = coords.length;
+									if (numCoords > 1) {
+										if (coords.length == 2) {
+											coords[2] = null
+										}
+										points[i] = new UTISMap.Geometry.Point(
+												coords[0], coords[1], coords[2])
+									} else {
+										throw "Bad LineString point coordinates: "
+												+ pointList[i];
+									}
+								}
+								if (numPoints) {
+									if (ring) {
+										line = new UTISMap.Geometry.LinearRing(
+												points)
+									} else {
+										line = new UTISMap.Geometry.LineString(
+												points)
+									}
+								} else {
+									throw "Bad LineString coordinates: "
+											+ coordString;
+								}
+							}
+							return line
+						},
+						polygon : function(node) {
+							var nodeList = this.getElementsByTagNameNS(node,
+									this.internalns, "LinearRing");
+							var numRings = nodeList.length;
+							var components = new Array(numRings);
+							if (numRings > 0) {
+								var ring;
+								for (var i = 0, len = nodeList.length; i < len; ++i) {
+									ring = this.parseGeometry.linestring.apply(
+											this, [ nodeList[i], true ]);
+									if (ring) {
+										components[i] = ring
+									} else {
+										throw "Bad LinearRing geometry: " + i;
+									}
+								}
+							}
+							return new UTISMap.Geometry.Polygon(components)
+						},
+						multigeometry : function(node) {
+							var child, parser;
+							var parts = [];
+							var children = node.childNodes;
+							for (var i = 0, len = children.length; i < len; ++i) {
+								child = children[i];
+								if (child.nodeType == 1) {
+									var type = (child.prefix) ? child.nodeName
+											.split(":")[1] : child.nodeName;
+									var parser = this.parseGeometry[type
+											.toLowerCase()];
+									if (parser) {
+										parts.push(parser
+												.apply(this, [ child ]))
+									}
+								}
+							}
+							return new UTISMap.Geometry.Collection(parts)
+						}
+					},
+					parseAttributes : function(node) {
+						var attributes = {};
+						var edNodes = node.getElementsByTagName("ExtendedData");
+						if (edNodes.length) {
+							attributes = this.parseExtendedData(edNodes[0])
+						}
+						var child, grandchildren, grandchild;
+						var children = node.childNodes;
+						for (var i = 0, len = children.length; i < len; ++i) {
+							child = children[i];
+							if (child.nodeType == 1) {
+								grandchildren = child.childNodes;
+								if (grandchildren.length >= 1
+										&& grandchildren.length <= 3) {
+									var grandchild;
+									switch (grandchildren.length) {
+									case 1:
+										grandchild = grandchildren[0];
+										break;
+									case 2:
+										var c1 = grandchildren[0];
+										var c2 = grandchildren[1];
+										grandchild = (c1.nodeType == 3 || c1.nodeType == 4) ? c1
+												: c2;
+										break;
+									case 3:
+									default:
+										grandchild = grandchildren[1];
+										break
+									}
+									if (grandchild.nodeType == 3
+											|| grandchild.nodeType == 4) {
+										var name = (child.prefix) ? child.nodeName
+												.split(":")[1]
+												: child.nodeName;
+										var value = UTISMap.Util
+												.getXmlNodeValue(grandchild);
+										if (value) {
+											value = value.replace(
+													this.regExes.trimSpace, "");
+											attributes[name] = value
+										}
+									}
+								}
+							}
+						}
+						return attributes
+					},
+					parseExtendedData : function(node) {
+						var attributes = {};
+						var i, len, data, key;
+						var dataNodes = node.getElementsByTagName("Data");
+						for (i = 0, len = dataNodes.length; i < len; i++) {
+							data = dataNodes[i];
+							key = data.getAttribute("name");
+							var ed = {};
+							var valueNode = data.getElementsByTagName("value");
+							if (valueNode.length) {
+								ed['value'] = this.getChildValue(valueNode[0])
+							}
+							if (this.kvpAttributes) {
+								attributes[key] = ed['value']
+							} else {
+								var nameNode = data
+										.getElementsByTagName("displayName");
+								if (nameNode.length) {
+									ed['displayName'] = this
+											.getChildValue(nameNode[0])
+								}
+								attributes[key] = ed
+							}
+						}
+						var simpleDataNodes = node
+								.getElementsByTagName("SimpleData");
+						for (i = 0, len = simpleDataNodes.length; i < len; i++) {
+							var ed = {};
+							data = simpleDataNodes[i];
+							key = data.getAttribute("name");
+							ed['value'] = this.getChildValue(data);
+							if (this.kvpAttributes) {
+								attributes[key] = ed['value']
+							} else {
+								ed['displayName'] = key;
+								attributes[key] = ed
+							}
+						}
+						return attributes
+					},
+					parseProperty : function(xmlNode, namespace, tagName) {
+						var value;
+						var nodeList = this.getElementsByTagNameNS(xmlNode,
+								namespace, tagName);
+						try {
+							value = UTISMap.Util.getXmlNodeValue(nodeList[0])
+						} catch (e) {
+							value = null
+						}
+						return value
+					},
+					write : function(features) {
+						if (!(UTISMap.Util.isArray(features))) {
+							features = [ features ]
+						}
+						var kml = this.createElementNS(this.kmlns, "kml");
+						var folder = this.createFolderXML();
+						for (var i = 0, len = features.length; i < len; ++i) {
+							folder.appendChild(this
+									.createPlacemarkXML(features[i]))
+						}
+						kml.appendChild(folder);
+						return UTISMap.Format.XML.prototype.write.apply(this,
+								[ kml ])
+					},
+					createFolderXML : function() {
+						var folder = this.createElementNS(this.kmlns, "Folder");
+						if (this.foldersName) {
+							var folderName = this.createElementNS(this.kmlns,
+									"name");
+							var folderNameText = this
+									.createTextNode(this.foldersName);
+							folderName.appendChild(folderNameText);
+							folder.appendChild(folderName)
+						}
+						if (this.foldersDesc) {
+							var folderDesc = this.createElementNS(this.kmlns,
+									"description");
+							var folderDescText = this
+									.createTextNode(this.foldersDesc);
+							folderDesc.appendChild(folderDescText);
+							folder.appendChild(folderDesc)
+						}
+						return folder
+					},
+					createPlacemarkXML : function(feature) {
+						var placemarkName = this.createElementNS(this.kmlns,
+								"name");
+						var label = (feature.style && feature.style.label) ? feature.style.label
+								: feature.id;
+						var name = feature.attributes.name || label;
+						placemarkName.appendChild(this.createTextNode(name));
+						var placemarkDesc = this.createElementNS(this.kmlns,
+								"description");
+						var desc = feature.attributes.description
+								|| this.placemarksDesc;
+						placemarkDesc.appendChild(this.createTextNode(desc));
+						var placemarkNode = this.createElementNS(this.kmlns,
+								"Placemark");
+						if (feature.fid != null) {
+							placemarkNode.setAttribute("id", feature.fid)
+						}
+						placemarkNode.appendChild(placemarkName);
+						placemarkNode.appendChild(placemarkDesc);
+						var geometryNode = this
+								.buildGeometryNode(feature.geometry);
+						placemarkNode.appendChild(geometryNode);
+						if (feature.attributes) {
+							var edNode = this
+									.buildExtendedData(feature.attributes);
+							if (edNode) {
+								placemarkNode.appendChild(edNode)
+							}
+						}
+						return placemarkNode
+					},
+					buildGeometryNode : function(geometry) {
+						var className = geometry.CLASS_NAME;
+						var type = className.substring(className
+								.lastIndexOf(".") + 1);
+						var builder = this.buildGeometry[type.toLowerCase()];
+						var node = null;
+						if (builder) {
+							node = builder.apply(this, [ geometry ])
+						}
+						return node
+					},
+					buildGeometry : {
+						point : function(geometry) {
+							var kml = this.createElementNS(this.kmlns, "Point");
+							kml
+									.appendChild(this
+											.buildCoordinatesNode(geometry));
+							return kml
+						},
+						multipoint : function(geometry) {
+							return this.buildGeometry.collection.apply(this,
+									[ geometry ])
+						},
+						linestring : function(geometry) {
+							var kml = this.createElementNS(this.kmlns,
+									"LineString");
+							kml
+									.appendChild(this
+											.buildCoordinatesNode(geometry));
+							return kml
+						},
+						multilinestring : function(geometry) {
+							return this.buildGeometry.collection.apply(this,
+									[ geometry ])
+						},
+						linearring : function(geometry) {
+							var kml = this.createElementNS(this.kmlns,
+									"LinearRing");
+							kml
+									.appendChild(this
+											.buildCoordinatesNode(geometry));
+							return kml
+						},
+						polygon : function(geometry) {
+							var kml = this.createElementNS(this.kmlns,
+									"Polygon");
+							var rings = geometry.components;
+							var ringMember, ringGeom, type;
+							for (var i = 0, len = rings.length; i < len; ++i) {
+								type = (i == 0) ? "outerBoundaryIs"
+										: "innerBoundaryIs";
+								ringMember = this.createElementNS(this.kmlns,
+										type);
+								ringGeom = this.buildGeometry.linearring.apply(
+										this, [ rings[i] ]);
+								ringMember.appendChild(ringGeom);
+								kml.appendChild(ringMember)
+							}
+							return kml
+						},
+						multipolygon : function(geometry) {
+							return this.buildGeometry.collection.apply(this,
+									[ geometry ])
+						},
+						collection : function(geometry) {
+							var kml = this.createElementNS(this.kmlns,
+									"MultiGeometry");
+							var child;
+							for (var i = 0, len = geometry.components.length; i < len; ++i) {
+								child = this.buildGeometryNode.apply(this,
+										[ geometry.components[i] ]);
+								if (child) {
+									kml.appendChild(child)
+								}
+							}
+							return kml
+						}
+					},
+					buildCoordinatesNode : function(geometry) {
+						var coordinatesNode = this.createElementNS(this.kmlns,
+								"coordinates");
+						var path;
+						var points = geometry.components;
+						if (points) {
+							var point;
+							var numPoints = points.length;
+							var parts = new Array(numPoints);
+							for (var i = 0; i < numPoints; ++i) {
+								point = points[i];
+								parts[i] = this.buildCoordinates(point)
+							}
+							path = parts.join(" ")
+						} else {
+							path = this.buildCoordinates(geometry)
+						}
+						var txtNode = this.createTextNode(path);
+						coordinatesNode.appendChild(txtNode);
+						return coordinatesNode
+					},
+					buildCoordinates : function(point) {
+						if (this.internalProjection && this.externalProjection) {
+							point = point.clone();
+							point.transform(this.internalProjection,
+									this.externalProjection)
+						}
+						return point.x + "," + point.y
+					},
+					buildExtendedData : function(attributes) {
+						var extendedData = this.createElementNS(this.kmlns,
+								"ExtendedData");
+						for ( var attributeName in attributes) {
+							if (attributes[attributeName]
+									&& attributeName != "name"
+									&& attributeName != "description"
+									&& attributeName != "styleUrl") {
+								var data = this.createElementNS(this.kmlns,
+										"Data");
+								data.setAttribute("name", attributeName);
+								var value = this.createElementNS(this.kmlns,
+										"value");
+								if (typeof attributes[attributeName] == "object") {
+									if (attributes[attributeName].value) {
+										value
+												.appendChild(this
+														.createTextNode(attributes[attributeName].value))
+									}
+									if (attributes[attributeName].displayName) {
+										var displayName = this.createElementNS(
+												this.kmlns, "displayName");
+										displayName
+												.appendChild(this
+														.getXMLDoc()
+														.createCDATASection(
+																attributes[attributeName].displayName));
+										data.appendChild(displayName)
+									}
+								} else {
+									value
+											.appendChild(this
+													.createTextNode(attributes[attributeName]))
+								}
+								data.appendChild(value);
+								extendedData.appendChild(data)
+							}
+						}
+						if (this.isSimpleContent(extendedData)) {
+							return null
+						} else {
+							return extendedData
+						}
+					},
+					CLASS_NAME : "UTISMap.Format.KML"
+				});
+// UTISMap.Format.WCSCapabilities=UTISMap.Class(UTISMap.Format.XML.VersionedOGC,{defaultVersion:"1.1.0",CLASS_NAME:"UTISMap.Format.WCSCapabilities"});
+// UTISMap.Format.WCSCapabilities.v1=UTISMap.Class(UTISMap.Format.XML,{regExes:{trimSpace:(/^\s*|\s*$/g),splitSpace:(/\s+/)},defaultPrefix:"wcs",read:function(data){if(typeof
+// data=="string"){data=UTISMap.Format.XML.prototype.read.apply(this,[data])}var
+// raw=data;if(data&&data.nodeType==9){data=data.documentElement}var
+// capabilities={};this.readNode(data,capabilities);return
+// capabilities},CLASS_NAME:"UTISMap.Format.WCSCapabilities.v1"});
+// UTISMap.Format.WCSCapabilities.v1_0_0=UTISMap.Class(UTISMap.Format.WCSCapabilities.v1,{namespaces:{wcs:"http://www.opengis.net/wcs",xlink:"http://www.w3.org/1999/xlink",xsi:"http://www.w3.org/2001/XMLSchema-instance",ows:"http://www.opengis.net/ows"},errorProperty:"service",readers:{"wcs":{"WCS_Capabilities":function(node,obj){this.readChildNodes(node,obj)},"Service":function(node,obj){obj.service={};this.readChildNodes(node,obj.service)},"name":function(node,service){service.name=this.getChildValue(node)},"label":function(node,service){service.label=this.getChildValue(node)},"keywords":function(node,service){service.keywords=[];this.readChildNodes(node,service.keywords)},"keyword":function(node,keywords){keywords.push(this.getChildValue(node))},"responsibleParty":function(node,service){service.responsibleParty={};this.readChildNodes(node,service.responsibleParty)},"individualName":function(node,responsibleParty){responsibleParty.individualName=this.getChildValue(node)},"organisationName":function(node,responsibleParty){responsibleParty.organisationName=this.getChildValue(node)},"positionName":function(node,responsibleParty){responsibleParty.positionName=this.getChildValue(node)},"contactInfo":function(node,responsibleParty){responsibleParty.contactInfo={};this.readChildNodes(node,responsibleParty.contactInfo)},"phone":function(node,contactInfo){contactInfo.phone={};this.readChildNodes(node,contactInfo.phone)},"voice":function(node,phone){phone.voice=this.getChildValue(node)},"facsimile":function(node,phone){phone.facsimile=this.getChildValue(node)},"address":function(node,contactInfo){contactInfo.address={};this.readChildNodes(node,contactInfo.address)},"deliveryPoint":function(node,address){address.deliveryPoint=this.getChildValue(node)},"city":function(node,address){address.city=this.getChildValue(node)},"postalCode":function(node,address){address.postalCode=this.getChildValue(node)},"country":function(node,address){address.country=this.getChildValue(node)},"electronicMailAddress":function(node,address){address.electronicMailAddress=this.getChildValue(node)},"fees":function(node,service){service.fees=this.getChildValue(node)},"accessConstraints":function(node,service){service.accessConstraints=this.getChildValue(node)},"ContentMetadata":function(node,obj){obj.contentMetadata=[];this.readChildNodes(node,obj.contentMetadata)},"CoverageOfferingBrief":function(node,contentMetadata){var
+// coverageOfferingBrief={};this.readChildNodes(node,coverageOfferingBrief);contentMetadata.push(coverageOfferingBrief)},"name":function(node,coverageOfferingBrief){coverageOfferingBrief.name=this.getChildValue(node)},"label":function(node,coverageOfferingBrief){coverageOfferingBrief.label=this.getChildValue(node)},"lonLatEnvelope":function(node,coverageOfferingBrief){var
+// nodeList=this.getElementsByTagNameNS(node,"http://www.opengis.net/gml","pos");if(nodeList.length==2){var
+// min={};var
+// max={};UTISMap.Format.GML.v3.prototype.readers["gml"].pos.apply(this,[nodeList[0],min]);UTISMap.Format.GML.v3.prototype.readers["gml"].pos.apply(this,[nodeList[1],max]);coverageOfferingBrief.lonLatEnvelope={};coverageOfferingBrief.lonLatEnvelope.srsName=node.getAttribute("srsName");coverageOfferingBrief.lonLatEnvelope.min=min.points[0];coverageOfferingBrief.lonLatEnvelope.max=max.points[0]}}}},CLASS_NAME:"UTISMap.Format.WCSCapabilities.v1_0_0"});
+// UTISMap.Format.WCSCapabilities.v1_1_0=UTISMap.Class(UTISMap.Format.WCSCapabilities.v1,{namespaces:{wcs:"http://www.opengis.net/wcs/1.1",xlink:"http://www.w3.org/1999/xlink",xsi:"http://www.w3.org/2001/XMLSchema-instance",ows:"http://www.opengis.net/ows/1.1"},errorProperty:"operationsMetadata",readers:{"wcs":UTISMap.Util.applyDefaults({"Capabilities":function(node,obj){this.readChildNodes(node,obj)},"Contents":function(node,request){request.contentMetadata=[];this.readChildNodes(node,request.contentMetadata)},"CoverageSummary":function(node,contentMetadata){var
+// coverageSummary={};this.readChildNodes(node,coverageSummary);contentMetadata.push(coverageSummary)},"Identifier":function(node,coverageSummary){coverageSummary.identifier=this.getChildValue(node)},"Title":function(node,coverageSummary){coverageSummary.title=this.getChildValue(node)},"Abstract":function(node,coverageSummary){coverageSummary["abstract"]=this.getChildValue(node)},"SupportedCRS":function(node,coverageSummary){var
+// crs=this.getChildValue(node);if(crs){if(!coverageSummary.supportedCRS){coverageSummary.supportedCRS=[]}coverageSummary.supportedCRS.push(crs)}},"SupportedFormat":function(node,coverageSummary){var
+// format=this.getChildValue(node);if(format){if(!coverageSummary.supportedFormat){coverageSummary.supportedFormat=[]}coverageSummary.supportedFormat.push(format)}}},UTISMap.Format.WCSCapabilities.v1.prototype.readers["wcs"]),"ows":UTISMap.Format.OWSCommon.v1_1_0.prototype.readers["ows"]},CLASS_NAME:"UTISMap.Format.WCSCapabilities.v1_1_0"});
+UTISMap.Format.Filter = UTISMap.Class(UTISMap.Format.XML.VersionedOGC, {
+	defaultVersion : "1.0.0",
+	CLASS_NAME : "UTISMap.Format.Filter"
+});
+UTISMap.Format.Filter.v1 = UTISMap
+		.Class(
+				UTISMap.Format.XML,
+				{
+					namespaces : {
+						ogc : "http://www.opengis.net/ogc",
+						gml : "http://www.opengis.net/gml",
+						xlink : "http://www.w3.org/1999/xlink",
+						xsi : "http://www.w3.org/2001/XMLSchema-instance"
+					},
+					defaultPrefix : "ogc",
+					schemaLocation : null,
+					initialize : function(options) {
+						UTISMap.Format.XML.prototype.initialize.apply(this,
+								[ options ])
+					},
+					read : function(data) {
+						var obj = {};
+						this.readers.ogc["Filter"].apply(this, [ data, obj ]);
+						return obj.filter
+					},
+					readers : {
+						"ogc" : {
+							"_expression" : function(node) {
+								var obj, value = "";
+								for (var child = node.firstChild; child; child = child.nextSibling) {
+									switch (child.nodeType) {
+									case 1:
+										obj = this.readNode(child);
+										if (obj.property) {
+											value += "${" + obj.property + "}"
+										} else if (obj.value !== undefined) {
+											value += obj.value
+										}
+										break;
+									case 3:
+									case 4:
+										value += child.nodeValue
+									}
+								}
+								return value
+							},
+							"Filter" : function(node, parent) {
+								var obj = {
+									fids : [],
+									filters : []
+								};
+								this.readChildNodes(node, obj);
+								if (obj.fids.length > 0) {
+									parent.filter = new UTISMap.Filter.FeatureId(
+											{
+												fids : obj.fids
+											})
+								} else if (obj.filters.length > 0) {
+									parent.filter = obj.filters[0]
+								}
+							},
+							"FeatureId" : function(node, obj) {
+								var fid = node.getAttribute("fid");
+								if (fid) {
+									obj.fids.push(fid)
+								}
+							},
+							"And" : function(node, obj) {
+								var filter = new UTISMap.Filter.Logical({
+									type : UTISMap.Filter.Logical.AND
+								});
+								this.readChildNodes(node, filter);
+								obj.filters.push(filter)
+							},
+							"Or" : function(node, obj) {
+								var filter = new UTISMap.Filter.Logical({
+									type : UTISMap.Filter.Logical.OR
+								});
+								this.readChildNodes(node, filter);
+								obj.filters.push(filter)
+							},
+							"Not" : function(node, obj) {
+								var filter = new UTISMap.Filter.Logical({
+									type : UTISMap.Filter.Logical.NOT
+								});
+								this.readChildNodes(node, filter);
+								obj.filters.push(filter)
+							},
+							"PropertyIsLessThan" : function(node, obj) {
+								var filter = new UTISMap.Filter.Comparison({
+									type : UTISMap.Filter.Comparison.LESS_THAN
+								});
+								this.readChildNodes(node, filter);
+								obj.filters.push(filter)
+							},
+							"PropertyIsGreaterThan" : function(node, obj) {
+								var filter = new UTISMap.Filter.Comparison(
+										{
+											type : UTISMap.Filter.Comparison.GREATER_THAN
+										});
+								this.readChildNodes(node, filter);
+								obj.filters.push(filter)
+							},
+							"PropertyIsLessThanOrEqualTo" : function(node, obj) {
+								var filter = new UTISMap.Filter.Comparison(
+										{
+											type : UTISMap.Filter.Comparison.LESS_THAN_OR_EQUAL_TO
+										});
+								this.readChildNodes(node, filter);
+								obj.filters.push(filter)
+							},
+							"PropertyIsGreaterThanOrEqualTo" : function(node,
+									obj) {
+								var filter = new UTISMap.Filter.Comparison(
+										{
+											type : UTISMap.Filter.Comparison.GREATER_THAN_OR_EQUAL_TO
+										});
+								this.readChildNodes(node, filter);
+								obj.filters.push(filter)
+							},
+							"PropertyIsBetween" : function(node, obj) {
+								var filter = new UTISMap.Filter.Comparison({
+									type : UTISMap.Filter.Comparison.BETWEEN
+								});
+								this.readChildNodes(node, filter);
+								obj.filters.push(filter)
+							},
+							"Literal" : function(node, obj) {
+								obj.value = UTISMap.String.numericIf(this
+										.getChildValue(node), true)
+							},
+							"PropertyName" : function(node, filter) {
+								filter.property = this.getChildValue(node)
+							},
+							"LowerBoundary" : function(node, filter) {
+								filter.lowerBoundary = UTISMap.String
+										.numericIf(this.readers.ogc._expression
+												.call(this, node), true)
+							},
+							"UpperBoundary" : function(node, filter) {
+								filter.upperBoundary = UTISMap.String
+										.numericIf(this.readers.ogc._expression
+												.call(this, node), true)
+							},
+							"Intersects" : function(node, obj) {
+								this.readSpatial(node, obj,
+										UTISMap.Filter.Spatial.INTERSECTS)
+							},
+							"Within" : function(node, obj) {
+								this.readSpatial(node, obj,
+										UTISMap.Filter.Spatial.WITHIN)
+							},
+							"Contains" : function(node, obj) {
+								this.readSpatial(node, obj,
+										UTISMap.Filter.Spatial.CONTAINS)
+							},
+							"DWithin" : function(node, obj) {
+								this.readSpatial(node, obj,
+										UTISMap.Filter.Spatial.DWITHIN)
+							},
+							"Distance" : function(node, obj) {
+								obj.distance = parseInt(this
+										.getChildValue(node));
+								obj.distanceUnits = node.getAttribute("units")
+							},
+							"Function" : function(node, obj) {
+								return
+							},
+							"PropertyIsNull" : function(node, obj) {
+								var filter = new UTISMap.Filter.Comparison({
+									type : UTISMap.Filter.Comparison.IS_NULL
+								});
+								this.readChildNodes(node, filter);
+								obj.filters.push(filter)
+							}
+						}
+					},
+					readSpatial : function(node, obj, type) {
+						var filter = new UTISMap.Filter.Spatial({
+							type : type
+						});
+						this.readChildNodes(node, filter);
+						filter.value = filter.components[0];
+						delete filter.components;
+						obj.filters.push(filter)
+					},
+					encodeLiteral : function(value) {
+						if (value instanceof Date) {
+							value = UTISMap.Date.toISOString(value)
+						}
+						return value
+					},
+					writeOgcExpression : function(value, node) {
+						if (value instanceof UTISMap.Filter.Function) {
+							this.writeNode("Function", value, node)
+						} else {
+							this.writeNode("Literal", value, node)
+						}
+						return node
+					},
+					write : function(filter) {
+						return this.writers.ogc["Filter"].apply(this,
+								[ filter ])
+					},
+					writers : {
+						"ogc" : {
+							"Filter" : function(filter) {
+								var node = this
+										.createElementNSPlus("ogc:Filter");
+								this.writeNode(this.getFilterType(filter),
+										filter, node);
+								return node
+							},
+							"_featureIds" : function(filter) {
+								var node = this.createDocumentFragment();
+								for (var i = 0, ii = filter.fids.length; i < ii; ++i) {
+									this.writeNode("ogc:FeatureId",
+											filter.fids[i], node)
+								}
+								return node
+							},
+							"FeatureId" : function(fid) {
+								return this.createElementNSPlus(
+										"ogc:FeatureId", {
+											attributes : {
+												fid : fid
+											}
+										})
+							},
+							"And" : function(filter) {
+								var node = this.createElementNSPlus("ogc:And");
+								var childFilter;
+								for (var i = 0, ii = filter.filters.length; i < ii; ++i) {
+									childFilter = filter.filters[i];
+									this.writeNode(this
+											.getFilterType(childFilter),
+											childFilter, node)
+								}
+								return node
+							},
+							"Or" : function(filter) {
+								var node = this.createElementNSPlus("ogc:Or");
+								var childFilter;
+								for (var i = 0, ii = filter.filters.length; i < ii; ++i) {
+									childFilter = filter.filters[i];
+									this.writeNode(this
+											.getFilterType(childFilter),
+											childFilter, node)
+								}
+								return node
+							},
+							"Not" : function(filter) {
+								var node = this.createElementNSPlus("ogc:Not");
+								var childFilter = filter.filters[0];
+								this.writeNode(this.getFilterType(childFilter),
+										childFilter, node);
+								return node
+							},
+							"PropertyIsLessThan" : function(filter) {
+								var node = this
+										.createElementNSPlus("ogc:PropertyIsLessThan");
+								this.writeNode("PropertyName", filter, node);
+								this.writeOgcExpression(filter.value, node);
+								return node
+							},
+							"PropertyIsGreaterThan" : function(filter) {
+								var node = this
+										.createElementNSPlus("ogc:PropertyIsGreaterThan");
+								this.writeNode("PropertyName", filter, node);
+								this.writeOgcExpression(filter.value, node);
+								return node
+							},
+							"PropertyIsLessThanOrEqualTo" : function(filter) {
+								var node = this
+										.createElementNSPlus("ogc:PropertyIsLessThanOrEqualTo");
+								this.writeNode("PropertyName", filter, node);
+								this.writeOgcExpression(filter.value, node);
+								return node
+							},
+							"PropertyIsGreaterThanOrEqualTo" : function(filter) {
+								var node = this
+										.createElementNSPlus("ogc:PropertyIsGreaterThanOrEqualTo");
+								this.writeNode("PropertyName", filter, node);
+								this.writeOgcExpression(filter.value, node);
+								return node
+							},
+							"PropertyIsBetween" : function(filter) {
+								var node = this
+										.createElementNSPlus("ogc:PropertyIsBetween");
+								this.writeNode("PropertyName", filter, node);
+								this.writeNode("LowerBoundary", filter, node);
+								this.writeNode("UpperBoundary", filter, node);
+								return node
+							},
+							"PropertyName" : function(filter) {
+								return this.createElementNSPlus(
+										"ogc:PropertyName", {
+											value : filter.property
+										})
+							},
+							"Literal" : function(value) {
+								var encode = this.encodeLiteral
+										|| UTISMap.Format.Filter.v1.prototype.encodeLiteral;
+								return this.createElementNSPlus("ogc:Literal",
+										{
+											value : encode(value)
+										})
+							},
+							"LowerBoundary" : function(filter) {
+								var node = this
+										.createElementNSPlus("ogc:LowerBoundary");
+								this.writeOgcExpression(filter.lowerBoundary,
+										node);
+								return node
+							},
+							"UpperBoundary" : function(filter) {
+								var node = this
+										.createElementNSPlus("ogc:UpperBoundary");
+								this.writeNode("Literal", filter.upperBoundary,
+										node);
+								return node
+							},
+							"INTERSECTS" : function(filter) {
+								return this.writeSpatial(filter, "Intersects")
+							},
+							"WITHIN" : function(filter) {
+								return this.writeSpatial(filter, "Within")
+							},
+							"CONTAINS" : function(filter) {
+								return this.writeSpatial(filter, "Contains")
+							},
+							"DWITHIN" : function(filter) {
+								var node = this.writeSpatial(filter, "DWithin");
+								this.writeNode("Distance", filter, node);
+								return node
+							},
+							"Distance" : function(filter) {
+								return this.createElementNSPlus("ogc:Distance",
+										{
+											attributes : {
+												units : filter.distanceUnits
+											},
+											value : filter.distance
+										})
+							},
+							"Function" : function(filter) {
+								var node = this.createElementNSPlus(
+										"ogc:Function", {
+											attributes : {
+												name : filter.name
+											}
+										});
+								var params = filter.params;
+								for (var i = 0, len = params.length; i < len; i++) {
+									this.writeOgcExpression(params[i], node)
+								}
+								return node
+							},
+							"PropertyIsNull" : function(filter) {
+								var node = this
+										.createElementNSPlus("ogc:PropertyIsNull");
+								this.writeNode("PropertyName", filter, node);
+								return node
+							}
+						}
+					},
+					getFilterType : function(filter) {
+						var filterType = this.filterMap[filter.type];
+						if (!filterType) {
+							throw "Filter writing not supported for rule type: "
+									+ filter.type;
+						}
+						return filterType
+					},
+					filterMap : {
+						"&&" : "And",
+						"||" : "Or",
+						"!" : "Not",
+						"==" : "PropertyIsEqualTo",
+						"!=" : "PropertyIsNotEqualTo",
+						"<" : "PropertyIsLessThan",
+						">" : "PropertyIsGreaterThan",
+						"<=" : "PropertyIsLessThanOrEqualTo",
+						">=" : "PropertyIsGreaterThanOrEqualTo",
+						".." : "PropertyIsBetween",
+						"~" : "PropertyIsLike",
+						"NULL" : "PropertyIsNull",
+						"BBOX" : "BBOX",
+						"DWITHIN" : "DWITHIN",
+						"WITHIN" : "WITHIN",
+						"CONTAINS" : "CONTAINS",
+						"INTERSECTS" : "INTERSECTS",
+						"FID" : "_featureIds"
+					},
+					CLASS_NAME : "UTISMap.Format.Filter.v1"
+				});
+UTISMap.Format.Filter.v1_0_0 = UTISMap
+		.Class(
+				UTISMap.Format.GML.v2,
+				UTISMap.Format.Filter.v1,
+				{
+					VERSION : "1.0.0",
+					schemaLocation : "http://www.opengis.net/ogc/filter/1.0.0/filter.xsd",
+					initialize : function(options) {
+						UTISMap.Format.GML.v2.prototype.initialize.apply(this,
+								[ options ])
+					},
+					readers : {
+						"ogc" : UTISMap.Util
+								.applyDefaults(
+										{
+											"PropertyIsEqualTo" : function(
+													node, obj) {
+												var filter = new UTISMap.Filter.Comparison(
+														{
+															type : UTISMap.Filter.Comparison.EQUAL_TO
+														});
+												this.readChildNodes(node,
+														filter);
+												obj.filters.push(filter)
+											},
+											"PropertyIsNotEqualTo" : function(
+													node, obj) {
+												var filter = new UTISMap.Filter.Comparison(
+														{
+															type : UTISMap.Filter.Comparison.NOT_EQUAL_TO
+														});
+												this.readChildNodes(node,
+														filter);
+												obj.filters.push(filter)
+											},
+											"PropertyIsLike" : function(node,
+													obj) {
+												var filter = new UTISMap.Filter.Comparison(
+														{
+															type : UTISMap.Filter.Comparison.LIKE
+														});
+												this.readChildNodes(node,
+														filter);
+												var wildCard = node
+														.getAttribute("wildCard");
+												var singleChar = node
+														.getAttribute("singleChar");
+												var esc = node
+														.getAttribute("escape");
+												filter.value2regex(wildCard,
+														singleChar, esc);
+												obj.filters.push(filter)
+											}
+										},
+										UTISMap.Format.Filter.v1.prototype.readers["ogc"]),
+						"gml" : UTISMap.Format.GML.v2.prototype.readers["gml"],
+						"feature" : UTISMap.Format.GML.v2.prototype.readers["feature"]
+					},
+					writers : {
+						"ogc" : UTISMap.Util
+								.applyDefaults(
+										{
+											"PropertyIsEqualTo" : function(
+													filter) {
+												var node = this
+														.createElementNSPlus("ogc:PropertyIsEqualTo");
+												this.writeNode("PropertyName",
+														filter, node);
+												this.writeOgcExpression(
+														filter.value, node);
+												return node
+											},
+											"PropertyIsNotEqualTo" : function(
+													filter) {
+												var node = this
+														.createElementNSPlus("ogc:PropertyIsNotEqualTo");
+												this.writeNode("PropertyName",
+														filter, node);
+												this.writeOgcExpression(
+														filter.value, node);
+												return node
+											},
+											"PropertyIsLike" : function(filter) {
+												var node = this
+														.createElementNSPlus(
+																"ogc:PropertyIsLike",
+																{
+																	attributes : {
+																		wildCard : "*",
+																		singleChar : ".",
+																		escape : "!"
+																	}
+																});
+												this.writeNode("PropertyName",
+														filter, node);
+												this.writeNode("Literal",
+														filter.regex2value(),
+														node);
+												return node
+											},
+											"BBOX" : function(filter) {
+												var node = this
+														.createElementNSPlus("ogc:BBOX");
+												filter.property
+														&& this.writeNode(
+																"PropertyName",
+																filter, node);
+												var box = this.writeNode(
+														"gml:Box",
+														filter.value, node);
+												if (filter.projection) {
+													box.setAttribute("srsName",
+															filter.projection)
+												}
+												return node
+											}
+										},
+										UTISMap.Format.Filter.v1.prototype.writers["ogc"]),
+						"gml" : UTISMap.Format.GML.v2.prototype.writers["gml"],
+						"feature" : UTISMap.Format.GML.v2.prototype.writers["feature"]
+					},
+					writeSpatial : function(filter, name) {
+						var node = this.createElementNSPlus("ogc:" + name);
+						this.writeNode("PropertyName", filter, node);
+						if (filter.value instanceof UTISMap.Filter.Function) {
+							this.writeNode("Function", filter.value, node)
+						} else {
+							var child;
+							if (filter.value instanceof UTISMap.Geometry) {
+								child = this.writeNode("feature:_geometry",
+										filter.value).firstChild
+							} else {
+								child = this.writeNode("gml:Box", filter.value)
+							}
+							if (filter.projection) {
+								child
+										.setAttribute("srsName",
+												filter.projection)
+							}
+							node.appendChild(child)
+						}
+						return node
+					},
+					CLASS_NAME : "UTISMap.Format.Filter.v1_0_0"
+				});
+UTISMap.Format.Filter.v1_1_0 = UTISMap
+		.Class(
+				UTISMap.Format.GML.v3,
+				UTISMap.Format.Filter.v1,
+				{
+					VERSION : "1.1.0",
+					schemaLocation : "http://www.opengis.net/ogc/filter/1.1.0/filter.xsd",
+					initialize : function(options) {
+						UTISMap.Format.GML.v3.prototype.initialize.apply(this,
+								[ options ])
+					},
+					readers : {
+						"ogc" : UTISMap.Util
+								.applyDefaults(
+										{
+											"PropertyIsEqualTo" : function(
+													node, obj) {
+												var matchCase = node
+														.getAttribute("matchCase");
+												var filter = new UTISMap.Filter.Comparison(
+														{
+															type : UTISMap.Filter.Comparison.EQUAL_TO,
+															matchCase : !(matchCase === "false" || matchCase === "0")
+														});
+												this.readChildNodes(node,
+														filter);
+												obj.filters.push(filter)
+											},
+											"PropertyIsNotEqualTo" : function(
+													node, obj) {
+												var matchCase = node
+														.getAttribute("matchCase");
+												var filter = new UTISMap.Filter.Comparison(
+														{
+															type : UTISMap.Filter.Comparison.NOT_EQUAL_TO,
+															matchCase : !(matchCase === "false" || matchCase === "0")
+														});
+												this.readChildNodes(node,
+														filter);
+												obj.filters.push(filter)
+											},
+											"PropertyIsLike" : function(node,
+													obj) {
+												var filter = new UTISMap.Filter.Comparison(
+														{
+															type : UTISMap.Filter.Comparison.LIKE
+														});
+												this.readChildNodes(node,
+														filter);
+												var wildCard = node
+														.getAttribute("wildCard");
+												var singleChar = node
+														.getAttribute("singleChar");
+												var esc = node
+														.getAttribute("escapeChar");
+												filter.value2regex(wildCard,
+														singleChar, esc);
+												obj.filters.push(filter)
+											}
+										},
+										UTISMap.Format.Filter.v1.prototype.readers["ogc"]),
+						"gml" : UTISMap.Format.GML.v3.prototype.readers["gml"],
+						"feature" : UTISMap.Format.GML.v3.prototype.readers["feature"]
+					},
+					writers : {
+						"ogc" : UTISMap.Util
+								.applyDefaults(
+										{
+											"PropertyIsEqualTo" : function(
+													filter) {
+												var node = this
+														.createElementNSPlus(
+																"ogc:PropertyIsEqualTo",
+																{
+																	attributes : {
+																		matchCase : filter.matchCase
+																	}
+																});
+												this.writeNode("PropertyName",
+														filter, node);
+												this.writeOgcExpression(
+														filter.value, node);
+												return node
+											},
+											"PropertyIsNotEqualTo" : function(
+													filter) {
+												var node = this
+														.createElementNSPlus(
+																"ogc:PropertyIsNotEqualTo",
+																{
+																	attributes : {
+																		matchCase : filter.matchCase
+																	}
+																});
+												this.writeNode("PropertyName",
+														filter, node);
+												this.writeOgcExpression(
+														filter.value, node);
+												return node
+											},
+											"PropertyIsLike" : function(filter) {
+												var node = this
+														.createElementNSPlus(
+																"ogc:PropertyIsLike",
+																{
+																	attributes : {
+																		matchCase : filter.matchCase,
+																		wildCard : "*",
+																		singleChar : ".",
+																		escapeChar : "!"
+																	}
+																});
+												this.writeNode("PropertyName",
+														filter, node);
+												this.writeNode("Literal",
+														filter.regex2value(),
+														node);
+												return node
+											},
+											"BBOX" : function(filter) {
+												var node = this
+														.createElementNSPlus("ogc:BBOX");
+												filter.property
+														&& this.writeNode(
+																"PropertyName",
+																filter, node);
+												var box = this.writeNode(
+														"gml:Envelope",
+														filter.value);
+												if (filter.projection) {
+													box.setAttribute("srsName",
+															filter.projection)
+												}
+												node.appendChild(box);
+												return node
+											},
+											"SortBy" : function(sortProperties) {
+												var node = this
+														.createElementNSPlus("ogc:SortBy");
+												for (var i = 0, l = sortProperties.length; i < l; i++) {
+													this.writeNode(
+															"ogc:SortProperty",
+															sortProperties[i],
+															node)
+												}
+												return node
+											},
+											"SortProperty" : function(
+													sortProperty) {
+												var node = this
+														.createElementNSPlus("ogc:SortProperty");
+												this.writeNode(
+														"ogc:PropertyName",
+														sortProperty, node);
+												this
+														.writeNode(
+																"ogc:SortOrder",
+																(sortProperty.order == 'DESC') ? 'DESC'
+																		: 'ASC',
+																node);
+												return node
+											},
+											"SortOrder" : function(value) {
+												var node = this
+														.createElementNSPlus(
+																"ogc:SortOrder",
+																{
+																	value : value
+																});
+												return node
+											}
+										},
+										UTISMap.Format.Filter.v1.prototype.writers["ogc"]),
+						"gml" : UTISMap.Format.GML.v3.prototype.writers["gml"],
+						"feature" : UTISMap.Format.GML.v3.prototype.writers["feature"]
+					},
+					writeSpatial : function(filter, name) {
+						var node = this.createElementNSPlus("ogc:" + name);
+						this.writeNode("PropertyName", filter, node);
+						if (filter.value instanceof UTISMap.Filter.Function) {
+							this.writeNode("Function", filter.value, node)
+						} else {
+							var child;
+							if (filter.value instanceof UTISMap.Geometry) {
+								child = this.writeNode("feature:_geometry",
+										filter.value).firstChild
+							} else {
+								child = this.writeNode("gml:Envelope",
+										filter.value)
+							}
+							if (filter.projection) {
+								child
+										.setAttribute("srsName",
+												filter.projection)
+							}
+							node.appendChild(child)
+						}
+						return node
+					},
+					CLASS_NAME : "UTISMap.Format.Filter.v1_1_0"
+				});
+UTISMap.Format.Text = UTISMap
+		.Class(
+				UTISMap.Format,
+				{
+					defaultStyle : null,
+					extractStyles : true,
+					initialize : function(options) {
+						options = options || {};
+						if (options.extractStyles !== false) {
+							options.defaultStyle = {
+								'externalGraphic' : UTISMap.Util
+										.getImageLocation("marker.png"),
+								'graphicWidth' : 21,
+								'graphicHeight' : 25,
+								'graphicXOffset' : -10.5,
+								'graphicYOffset' : -12.5
+							}
+						}
+						UTISMap.Format.prototype.initialize.apply(this,
+								[ options ])
+					},
+					read : function(text) {
+						var lines = text.split('\n');
+						var columns;
+						var features = [];
+						for (var lcv = 0; lcv < (lines.length - 1); lcv++) {
+							var currLine = lines[lcv].replace(/^\s*/, '')
+									.replace(/\s*$/, '');
+							if (currLine.charAt(0) != '#') {
+								if (!columns) {
+									columns = currLine.split('\t')
+								} else {
+									var vals = currLine.split('\t');
+									var geometry = new UTISMap.Geometry.Point(
+											0, 0);
+									var attributes = {};
+									var style = this.defaultStyle ? UTISMap.Util
+											.applyDefaults({},
+													this.defaultStyle)
+											: null;
+									var icon, iconSize, iconOffset, overflow;
+									var set = false;
+									for (var valIndex = 0; valIndex < vals.length; valIndex++) {
+										if (vals[valIndex]) {
+											if (columns[valIndex] == 'point') {
+												var coords = vals[valIndex]
+														.split(',');
+												geometry.y = parseFloat(coords[0]);
+												geometry.x = parseFloat(coords[1]);
+												set = true
+											} else if (columns[valIndex] == 'lat') {
+												geometry.y = parseFloat(vals[valIndex]);
+												set = true
+											} else if (columns[valIndex] == 'lon') {
+												geometry.x = parseFloat(vals[valIndex]);
+												set = true
+											} else if (columns[valIndex] == 'title')
+												attributes['title'] = vals[valIndex];
+											else if (columns[valIndex] == 'image'
+													|| columns[valIndex] == 'icon'
+													&& style) {
+												style['externalGraphic'] = vals[valIndex]
+											} else if (columns[valIndex] == 'iconSize'
+													&& style) {
+												var size = vals[valIndex]
+														.split(',');
+												style['graphicWidth'] = parseFloat(size[0]);
+												style['graphicHeight'] = parseFloat(size[1])
+											} else if (columns[valIndex] == 'iconOffset'
+													&& style) {
+												var offset = vals[valIndex]
+														.split(',');
+												style['graphicXOffset'] = parseFloat(offset[0]);
+												style['graphicYOffset'] = parseFloat(offset[1])
+											} else if (columns[valIndex] == 'description') {
+												attributes['description'] = vals[valIndex]
+											} else if (columns[valIndex] == 'overflow') {
+												attributes['overflow'] = vals[valIndex]
+											} else {
+												attributes[columns[valIndex]] = vals[valIndex]
+											}
+										}
+									}
+									if (set) {
+										if (this.internalProjection
+												&& this.externalProjection) {
+											geometry.transform(
+													this.externalProjection,
+													this.internalProjection)
+										}
+										var feature = new UTISMap.Feature.Vector(
+												geometry, attributes, style);
+										features.push(feature)
+									}
+								}
+							}
+						}
+						return features
+					},
+					CLASS_NAME : "UTISMap.Format.Text"
+				});
+UTISMap.Format.JSON = UTISMap
+		.Class(
+				UTISMap.Format,
+				{
+					indent : "    ",
+					space : " ",
+					newline : "\n",
+					level : 0,
+					pretty : false,
+					nativeJSON : (function() {
+						return !!(window.JSON
+								&& typeof JSON.parse == "function" && typeof JSON.stringify == "function")
+					})(),
+					read : function(json, filter) {
+						var object;
+						if (this.nativeJSON) {
+							object = JSON.parse(json, filter)
+						} else
+							try {
+								if (/^[\],:{}\s]*$/
+										.test(json
+												.replace(/\\["\\\/bfnrtu]/g,
+														'@')
+												.replace(
+														/"[^"\\\n\r]*"|true|false|null|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?/g,
+														']').replace(
+														/(?:^|:|,)(?:\s*\[)+/g,
+														''))) {
+									object = eval('(' + json + ')');
+									if (typeof filter === 'function') {
+										function walk(k, v) {
+											if (v && typeof v === 'object') {
+												for ( var i in v) {
+													if (v.hasOwnProperty(i)) {
+														v[i] = walk(i, v[i])
+													}
+												}
+											}
+											return filter(k, v)
+										}
+										object = walk('', object)
+									}
+								}
+							} catch (e) {
+							}
+						if (this.keepData) {
+							this.data = object
+						}
+						return object
+					},
+					write : function(value, pretty) {
+						this.pretty = !!pretty;
+						var json = null;
+						var type = typeof value;
+						if (this.serialize[type]) {
+							try {
+								json = (!this.pretty && this.nativeJSON) ? JSON
+										.stringify(value)
+										: this.serialize[type].apply(this,
+												[ value ])
+							} catch (err) {
+								UTISMap.Console.error("Trouble serializing: "
+										+ err)
+							}
+						}
+						return json
+					},
+					writeIndent : function() {
+						var pieces = [];
+						if (this.pretty) {
+							for (var i = 0; i < this.level; ++i) {
+								pieces.push(this.indent)
+							}
+						}
+						return pieces.join('')
+					},
+					writeNewline : function() {
+						return (this.pretty) ? this.newline : ''
+					},
+					writeSpace : function() {
+						return (this.pretty) ? this.space : ''
+					},
+					serialize : {
+						'object' : function(object) {
+							if (object == null) {
+								return "null"
+							}
+							if (object.constructor == Date) {
+								return this.serialize.date.apply(this,
+										[ object ])
+							}
+							if (object.constructor == Array) {
+								return this.serialize.array.apply(this,
+										[ object ])
+							}
+							var pieces = [ '{' ];
+							this.level += 1;
+							var key, keyJSON, valueJSON;
+							var addComma = false;
+							for (key in object) {
+								if (object.hasOwnProperty(key)) {
+									keyJSON = UTISMap.Format.JSON.prototype.write
+											.apply(this, [ key, this.pretty ]);
+									valueJSON = UTISMap.Format.JSON.prototype.write
+											.apply(this, [ object[key],
+													this.pretty ]);
+									if (keyJSON != null && valueJSON != null) {
+										if (addComma) {
+											pieces.push(',')
+										}
+										pieces.push(this.writeNewline(), this
+												.writeIndent(), keyJSON, ':',
+												this.writeSpace(), valueJSON);
+										addComma = true
+									}
+								}
+							}
+							this.level -= 1;
+							pieces.push(this.writeNewline(),
+									this.writeIndent(), '}');
+							return pieces.join('')
+						},
+						'array' : function(array) {
+							var json;
+							var pieces = [ '[' ];
+							this.level += 1;
+							for (var i = 0, len = array.length; i < len; ++i) {
+								json = UTISMap.Format.JSON.prototype.write
+										.apply(this, [ array[i], this.pretty ]);
+								if (json != null) {
+									if (i > 0) {
+										pieces.push(',')
+									}
+									pieces.push(this.writeNewline(), this
+											.writeIndent(), json)
+								}
+							}
+							this.level -= 1;
+							pieces.push(this.writeNewline(),
+									this.writeIndent(), ']');
+							return pieces.join('')
+						},
+						'string' : function(string) {
+							var m = {
+								'\b' : '\\b',
+								'\t' : '\\t',
+								'\n' : '\\n',
+								'\f' : '\\f',
+								'\r' : '\\r',
+								'"' : '\\"',
+								'\\' : '\\\\'
+							};
+							if (/["\\\x00-\x1f]/.test(string)) {
+								return '"'
+										+ string
+												.replace(
+														/([\x00-\x1f\\"])/g,
+														function(a, b) {
+															var c = m[b];
+															if (c) {
+																return c
+															}
+															c = b.charCodeAt();
+															return '\\u00'
+																	+ Math
+																			.floor(
+																					c / 16)
+																			.toString(
+																					16)
+																	+ (c % 16)
+																			.toString(16)
+														}) + '"'
+							}
+							return '"' + string + '"'
+						},
+						'number' : function(number) {
+							return isFinite(number) ? String(number) : "null"
+						},
+						'boolean' : function(bool) {
+							return String(bool)
+						},
+						'date' : function(date) {
+							function format(number) {
+								return (number < 10) ? '0' + number : number
+							}
+							return '"' + date.getFullYear() + '-'
+									+ format(date.getMonth() + 1) + '-'
+									+ format(date.getDate()) + 'T'
+									+ format(date.getHours()) + ':'
+									+ format(date.getMinutes()) + ':'
+									+ format(date.getSeconds()) + '"'
+						}
+					},
+					CLASS_NAME : "UTISMap.Format.JSON"
+				});
+UTISMap.Format.GeoJSON = UTISMap
+		.Class(
+				UTISMap.Format.JSON,
+				{
+					ignoreExtraDims : false,
+					read : function(json, type, filter) {
+						type = (type) ? type : "FeatureCollection";
+						var results = null;
+						var obj = null;
+						if (typeof json == "string") {
+							obj = UTISMap.Format.JSON.prototype.read.apply(
+									this, [ json, filter ])
+						} else {
+							obj = json
+						}
+						if (!obj) {
+							UTISMap.Console.error("Bad JSON: " + json)
+						} else if (typeof (obj.type) != "string") {
+							UTISMap.Console.error("Bad GeoJSON - no type: "
+									+ json)
+						} else if (this.isValidType(obj, type)) {
+							switch (type) {
+							case "Geometry":
+								try {
+									results = this.parseGeometry(obj)
+								} catch (err) {
+									UTISMap.Console.error(err)
+								}
+								break;
+							case "Feature":
+								try {
+									results = this.parseFeature(obj);
+									results.type = "Feature"
+								} catch (err) {
+									UTISMap.Console.error(err)
+								}
+								break;
+							case "FeatureCollection":
+								results = [];
+								switch (obj.type) {
+								case "Feature":
+									try {
+										results.push(this.parseFeature(obj))
+									} catch (err) {
+										results = null;
+										UTISMap.Console.error(err)
+									}
+									break;
+								case "FeatureCollection":
+									for (var i = 0, len = obj.features.length; i < len; ++i) {
+										try {
+											results
+													.push(this
+															.parseFeature(obj.features[i]))
+										} catch (err) {
+											results = null;
+											UTISMap.Console.error(err)
+										}
+									}
+									break;
+								default:
+									try {
+										var geom = this.parseGeometry(obj);
+										results
+												.push(new UTISMap.Feature.Vector(
+														geom))
+									} catch (err) {
+										results = null;
+										UTISMap.Console.error(err)
+									}
+								}
+								break
+							}
+						}
+						return results
+					},
+					isValidType : function(obj, type) {
+						var valid = false;
+						switch (type) {
+						case "Geometry":
+							if (UTISMap.Util.indexOf(
+									[ "Point", "MultiPoint", "LineString",
+											"MultiLineString", "Polygon",
+											"MultiPolygon", "Box",
+											"GeometryCollection" ], obj.type) == -1) {
+								UTISMap.Console
+										.error("Unsupported geometry type: "
+												+ obj.type)
+							} else {
+								valid = true
+							}
+							break;
+						case "FeatureCollection":
+							valid = true;
+							break;
+						default:
+							if (obj.type == type) {
+								valid = true
+							} else {
+								UTISMap.Console
+										.error("Cannot convert types from "
+												+ obj.type + " to " + type)
+							}
+						}
+						return valid
+					},
+					parseFeature : function(obj) {
+						var feature, geometry, attributes, bbox;
+						attributes = (obj.properties) ? obj.properties : {};
+						bbox = (obj.geometry && obj.geometry.bbox) || obj.bbox;
+						try {
+							geometry = this.parseGeometry(obj.geometry)
+						} catch (err) {
+							throw err;
+						}
+						feature = new UTISMap.Feature.Vector(geometry,
+								attributes);
+						if (bbox) {
+							feature.bounds = UTISMap.Bounds.fromArray(bbox)
+						}
+						if (obj.id) {
+							feature.fid = obj.id
+						}
+						return feature
+					},
+					parseGeometry : function(obj) {
+						if (obj == null) {
+							return null
+						}
+						var geometry, collection = false;
+						if (obj.type == "GeometryCollection") {
+							if (!(UTISMap.Util.isArray(obj.geometries))) {
+								throw "GeometryCollection must have geometries array: "
+										+ obj;
+							}
+							var numGeom = obj.geometries.length;
+							var components = new Array(numGeom);
+							for (var i = 0; i < numGeom; ++i) {
+								components[i] = this.parseGeometry.apply(this,
+										[ obj.geometries[i] ])
+							}
+							geometry = new UTISMap.Geometry.Collection(
+									components);
+							collection = true
+						} else {
+							if (!(UTISMap.Util.isArray(obj.coordinates))) {
+								throw "Geometry must have coordinates array: "
+										+ obj;
+							}
+							if (!this.parseCoords[obj.type.toLowerCase()]) {
+								throw "Unsupported geometry type: " + obj.type;
+							}
+							try {
+								geometry = this.parseCoords[obj.type
+										.toLowerCase()].apply(this,
+										[ obj.coordinates ])
+							} catch (err) {
+								throw err;
+							}
+						}
+						if (this.internalProjection && this.externalProjection
+								&& !collection) {
+							geometry.transform(this.externalProjection,
+									this.internalProjection)
+						}
+						return geometry
+					},
+					parseCoords : {
+						"point" : function(array) {
+							if (this.ignoreExtraDims == false
+									&& array.length != 2) {
+								throw "Only 2D points are supported: " + array;
+							}
+							return new UTISMap.Geometry.Point(array[0],
+									array[1])
+						},
+						"multipoint" : function(array) {
+							var points = [];
+							var p = null;
+							for (var i = 0, len = array.length; i < len; ++i) {
+								try {
+									p = this.parseCoords["point"].apply(this,
+											[ array[i] ])
+								} catch (err) {
+									throw err;
+								}
+								points.push(p)
+							}
+							return new UTISMap.Geometry.MultiPoint(points)
+						},
+						"linestring" : function(array) {
+							var points = [];
+							var p = null;
+							for (var i = 0, len = array.length; i < len; ++i) {
+								try {
+									p = this.parseCoords["point"].apply(this,
+											[ array[i] ])
+								} catch (err) {
+									throw err;
+								}
+								points.push(p)
+							}
+							return new UTISMap.Geometry.LineString(points)
+						},
+						"multilinestring" : function(array) {
+							var lines = [];
+							var l = null;
+							for (var i = 0, len = array.length; i < len; ++i) {
+								try {
+									l = this.parseCoords["linestring"].apply(
+											this, [ array[i] ])
+								} catch (err) {
+									throw err;
+								}
+								lines.push(l)
+							}
+							return new UTISMap.Geometry.MultiLineString(lines)
+						},
+						"polygon" : function(array) {
+							var rings = [];
+							var r, l;
+							for (var i = 0, len = array.length; i < len; ++i) {
+								try {
+									l = this.parseCoords["linestring"].apply(
+											this, [ array[i] ])
+								} catch (err) {
+									throw err;
+								}
+								r = new UTISMap.Geometry.LinearRing(
+										l.components);
+								rings.push(r)
+							}
+							return new UTISMap.Geometry.Polygon(rings)
+						},
+						"multipolygon" : function(array) {
+							var polys = [];
+							var p = null;
+							for (var i = 0, len = array.length; i < len; ++i) {
+								try {
+									p = this.parseCoords["polygon"].apply(this,
+											[ array[i] ])
+								} catch (err) {
+									throw err;
+								}
+								polys.push(p)
+							}
+							return new UTISMap.Geometry.MultiPolygon(polys)
+						},
+						"box" : function(array) {
+							if (array.length != 2) {
+								throw "GeoJSON box coordinates must have 2 elements";
+							}
+							return new UTISMap.Geometry.Polygon(
+									[ new UTISMap.Geometry.LinearRing([
+											new UTISMap.Geometry.Point(
+													array[0][0], array[0][1]),
+											new UTISMap.Geometry.Point(
+													array[1][0], array[0][1]),
+											new UTISMap.Geometry.Point(
+													array[1][0], array[1][1]),
+											new UTISMap.Geometry.Point(
+													array[0][0], array[1][1]),
+											new UTISMap.Geometry.Point(
+													array[0][0], array[0][1]) ]) ])
+						}
+					},
+					write : function(obj, pretty) {
+						var geojson = {
+							"type" : null
+						};
+						if (UTISMap.Util.isArray(obj)) {
+							geojson.type = "FeatureCollection";
+							var numFeatures = obj.length;
+							geojson.features = new Array(numFeatures);
+							for (var i = 0; i < numFeatures; ++i) {
+								var element = obj[i];
+								if (!element instanceof UTISMap.Feature.Vector) {
+									var msg = "FeatureCollection only supports collections "
+											+ "of features: " + element;
+									throw msg;
+								}
+								geojson.features[i] = this.extract.feature
+										.apply(this, [ element ])
+							}
+						} else if (obj.CLASS_NAME.indexOf("UTISMap.Geometry") == 0) {
+							geojson = this.extract.geometry
+									.apply(this, [ obj ])
+						} else if (obj instanceof UTISMap.Feature.Vector) {
+							geojson = this.extract.feature.apply(this, [ obj ]);
+							if (obj.layer && obj.layer.projection) {
+								geojson.crs = this.createCRSObject(obj)
+							}
+						}
+						return UTISMap.Format.JSON.prototype.write.apply(this,
+								[ geojson, pretty ])
+					},
+					createCRSObject : function(object) {
+						var proj = object.layer.projection.toString();
+						var crs = {};
+						if (proj.match(/epsg:/i)) {
+							var code = parseInt(proj.substring(proj
+									.indexOf(":") + 1));
+							if (code == 4326) {
+								crs = {
+									"type" : "name",
+									"properties" : {
+										"name" : "urn:ogc:def:crs:OGC:1.3:CRS84"
+									}
+								}
+							} else {
+								crs = {
+									"type" : "name",
+									"properties" : {
+										"name" : "EPSG:" + code
+									}
+								}
+							}
+						}
+						return crs
+					},
+					extract : {
+						'feature' : function(feature) {
+							var geom = this.extract.geometry.apply(this,
+									[ feature.geometry ]);
+							var json = {
+								"type" : "Feature",
+								"properties" : feature.attributes,
+								"geometry" : geom
+							};
+							if (feature.fid != null) {
+								json.id = feature.fid
+							}
+							return json
+						},
+						'geometry' : function(geometry) {
+							if (geometry == null) {
+								return null
+							}
+							if (this.internalProjection
+									&& this.externalProjection) {
+								geometry = geometry.clone();
+								geometry.transform(this.internalProjection,
+										this.externalProjection)
+							}
+							var geometryType = geometry.CLASS_NAME.split('.')[2];
+							var data = this.extract[geometryType.toLowerCase()]
+									.apply(this, [ geometry ]);
+							var json;
+							if (geometryType == "Collection") {
+								json = {
+									"type" : "GeometryCollection",
+									"geometries" : data
+								}
+							} else {
+								json = {
+									"type" : geometryType,
+									"coordinates" : data
+								}
+							}
+							return json
+						},
+						'point' : function(point) {
+							return [ point.x, point.y ]
+						},
+						'multipoint' : function(multipoint) {
+							var array = [];
+							for (var i = 0, len = multipoint.components.length; i < len; ++i) {
+								array.push(this.extract.point.apply(this,
+										[ multipoint.components[i] ]))
+							}
+							return array
+						},
+						'linestring' : function(linestring) {
+							var array = [];
+							for (var i = 0, len = linestring.components.length; i < len; ++i) {
+								array.push(this.extract.point.apply(this,
+										[ linestring.components[i] ]))
+							}
+							return array
+						},
+						'multilinestring' : function(multilinestring) {
+							var array = [];
+							for (var i = 0, len = multilinestring.components.length; i < len; ++i) {
+								array.push(this.extract.linestring.apply(this,
+										[ multilinestring.components[i] ]))
+							}
+							return array
+						},
+						'polygon' : function(polygon) {
+							var array = [];
+							for (var i = 0, len = polygon.components.length; i < len; ++i) {
+								array.push(this.extract.linestring.apply(this,
+										[ polygon.components[i] ]))
+							}
+							return array
+						},
+						'multipolygon' : function(multipolygon) {
+							var array = [];
+							for (var i = 0, len = multipolygon.components.length; i < len; ++i) {
+								array.push(this.extract.polygon.apply(this,
+										[ multipolygon.components[i] ]))
+							}
+							return array
+						},
+						'collection' : function(collection) {
+							var len = collection.components.length;
+							var array = new Array(len);
+							for (var i = 0; i < len; ++i) {
+								array[i] = this.extract.geometry.apply(this,
+										[ collection.components[i] ])
+							}
+							return array
+						}
+					},
+					CLASS_NAME : "UTISMap.Format.GeoJSON"
+				});
+UTISMap.Format.WKT = UTISMap
+		.Class(
+				UTISMap.Format,
+				{
+					initialize : function(options) {
+						this.regExes = {
+							'typeStr' : /^\s*(\w+)\s*\(\s*(.*)\s*\)\s*$/,
+							'spaces' : /\s+/,
+							'parenComma' : /\)\s*,\s*\(/,
+							'doubleParenComma' : /\)\s*\)\s*,\s*\(\s*\(/,
+							'trimParens' : /^\s*\(?(.*?)\)?\s*$/
+						};
+						UTISMap.Format.prototype.initialize.apply(this,
+								[ options ])
+					},
+					read : function(wkt) {
+						var features, type, str;
+						wkt = wkt.replace(/[\n\r]/g, " ");
+						var matches = this.regExes.typeStr.exec(wkt);
+						if (matches) {
+							type = matches[1].toLowerCase();
+							str = matches[2];
+							if (this.parse[type]) {
+								features = this.parse[type]
+										.apply(this, [ str ])
+							}
+							if (this.internalProjection
+									&& this.externalProjection) {
+								if (features
+										&& features.CLASS_NAME == "UTISMap.Feature.Vector") {
+									features.geometry.transform(
+											this.externalProjection,
+											this.internalProjection)
+								} else if (features
+										&& type != "geometrycollection"
+										&& typeof features == "object") {
+									for (var i = 0, len = features.length; i < len; i++) {
+										var component = features[i];
+										component.geometry.transform(
+												this.externalProjection,
+												this.internalProjection)
+									}
+								}
+							}
+						}
+						return features
+					},
+					write : function(features) {
+						var collection, geometry, type, data, isCollection;
+						if (features.constructor == Array) {
+							collection = features;
+							isCollection = true
+						} else {
+							collection = [ features ];
+							isCollection = false
+						}
+						var pieces = [];
+						if (isCollection) {
+							pieces.push('GEOMETRYCOLLECTION(')
+						}
+						for (var i = 0, len = collection.length; i < len; ++i) {
+							if (isCollection && i > 0) {
+								pieces.push(',')
+							}
+							geometry = collection[i].geometry;
+							pieces.push(this.extractGeometry(geometry))
+						}
+						if (isCollection) {
+							pieces.push(')')
+						}
+						return pieces.join('')
+					},
+					extractGeometry : function(geometry) {
+						var type = geometry.CLASS_NAME.split('.')[2]
+								.toLowerCase();
+						if (!this.extract[type]) {
+							return null
+						}
+						if (this.internalProjection && this.externalProjection) {
+							geometry = geometry.clone();
+							geometry.transform(this.internalProjection,
+									this.externalProjection)
+						}
+						var wktType = type == 'collection' ? 'GEOMETRYCOLLECTION'
+								: type.toUpperCase();
+						var data = wktType + '('
+								+ this.extract[type].apply(this, [ geometry ])
+								+ ')';
+						return data
+					},
+					extract : {
+						'point' : function(point) {
+							return point.x + ' ' + point.y
+						},
+						'multipoint' : function(multipoint) {
+							var array = [];
+							for (var i = 0, len = multipoint.components.length; i < len; ++i) {
+								array.push('('
+										+ this.extract.point.apply(this,
+												[ multipoint.components[i] ])
+										+ ')')
+							}
+							return array.join(',')
+						},
+						'linestring' : function(linestring) {
+							var array = [];
+							for (var i = 0, len = linestring.components.length; i < len; ++i) {
+								array.push(this.extract.point.apply(this,
+										[ linestring.components[i] ]))
+							}
+							return array.join(',')
+						},
+						'multilinestring' : function(multilinestring) {
+							var array = [];
+							for (var i = 0, len = multilinestring.components.length; i < len; ++i) {
+								array
+										.push('('
+												+ this.extract.linestring
+														.apply(
+																this,
+																[ multilinestring.components[i] ])
+												+ ')')
+							}
+							return array.join(',')
+						},
+						'polygon' : function(polygon) {
+							var array = [];
+							for (var i = 0, len = polygon.components.length; i < len; ++i) {
+								array.push('('
+										+ this.extract.linestring.apply(this,
+												[ polygon.components[i] ])
+										+ ')')
+							}
+							return array.join(',')
+						},
+						'multipolygon' : function(multipolygon) {
+							var array = [];
+							for (var i = 0, len = multipolygon.components.length; i < len; ++i) {
+								array.push('('
+										+ this.extract.polygon.apply(this,
+												[ multipolygon.components[i] ])
+										+ ')')
+							}
+							return array.join(',')
+						},
+						'collection' : function(collection) {
+							var array = [];
+							for (var i = 0, len = collection.components.length; i < len; ++i) {
+								array.push(this.extractGeometry.apply(this,
+										[ collection.components[i] ]))
+							}
+							return array.join(',')
+						}
+					},
+					parse : {
+						'point' : function(str) {
+							var coords = UTISMap.String.trim(str).split(
+									this.regExes.spaces);
+							return new UTISMap.Feature.Vector(
+									new UTISMap.Geometry.Point(coords[0],
+											coords[1]))
+						},
+						'multipoint' : function(str) {
+							var point;
+							var points = UTISMap.String.trim(str).split(',');
+							var components = [];
+							for (var i = 0, len = points.length; i < len; ++i) {
+								point = points[i].replace(
+										this.regExes.trimParens, '$1');
+								components.push(this.parse.point.apply(this,
+										[ point ]).geometry)
+							}
+							return new UTISMap.Feature.Vector(
+									new UTISMap.Geometry.MultiPoint(components))
+						},
+						'linestring' : function(str) {
+							var points = UTISMap.String.trim(str).split(',');
+							var components = [];
+							for (var i = 0, len = points.length; i < len; ++i) {
+								components.push(this.parse.point.apply(this,
+										[ points[i] ]).geometry)
+							}
+							return new UTISMap.Feature.Vector(
+									new UTISMap.Geometry.LineString(components))
+						},
+						'multilinestring' : function(str) {
+							var line;
+							var lines = UTISMap.String.trim(str).split(
+									this.regExes.parenComma);
+							var components = [];
+							for (var i = 0, len = lines.length; i < len; ++i) {
+								line = lines[i].replace(
+										this.regExes.trimParens, '$1');
+								components.push(this.parse.linestring.apply(
+										this, [ line ]).geometry)
+							}
+							return new UTISMap.Feature.Vector(
+									new UTISMap.Geometry.MultiLineString(
+											components))
+						},
+						'polygon' : function(str) {
+							var ring, linestring, linearring;
+							var rings = UTISMap.String.trim(str).split(
+									this.regExes.parenComma);
+							var components = [];
+							for (var i = 0, len = rings.length; i < len; ++i) {
+								ring = rings[i].replace(
+										this.regExes.trimParens, '$1');
+								linestring = this.parse.linestring.apply(this,
+										[ ring ]).geometry;
+								linearring = new UTISMap.Geometry.LinearRing(
+										linestring.components);
+								components.push(linearring)
+							}
+							return new UTISMap.Feature.Vector(
+									new UTISMap.Geometry.Polygon(components))
+						},
+						'multipolygon' : function(str) {
+							var polygon;
+							var polygons = UTISMap.String.trim(str).split(
+									this.regExes.doubleParenComma);
+							var components = [];
+							for (var i = 0, len = polygons.length; i < len; ++i) {
+								polygon = polygons[i].replace(
+										this.regExes.trimParens, '$1');
+								components.push(this.parse.polygon.apply(this,
+										[ polygon ]).geometry)
+							}
+							return new UTISMap.Feature.Vector(
+									new UTISMap.Geometry.MultiPolygon(
+											components))
+						},
+						'geometrycollection' : function(str) {
+							str = str.replace(/,\s*([A-Za-z])/g, '|$1');
+							var wktArray = UTISMap.String.trim(str).split('|');
+							var components = [];
+							for (var i = 0, len = wktArray.length; i < len; ++i) {
+								components
+										.push(UTISMap.Format.WKT.prototype.read
+												.apply(this, [ wktArray[i] ]))
+							}
+							return components
+						}
+					},
+					CLASS_NAME : "UTISMap.Format.WKT"
+				});

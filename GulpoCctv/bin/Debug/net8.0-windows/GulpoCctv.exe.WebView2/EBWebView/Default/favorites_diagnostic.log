@@ -1,0 +1,29 @@
+2026-12-10 03:40:07.749: [INFO] CurrentProfilePath: C:\Users\FreeStyle\Gulpo\GulpoCctv\bin\Debug\net8.0-windows\GulpoCctv.exe.WebView2\EBWebView\Default
+2026-12-10 03:40:07.749: [INFO] Profiles total count: 1
+2026-12-10 03:40:07.749: [INFO] Profile: name=프로필 1 path=C:\Users\FreeStyle\Gulpo\GulpoCctv\bin\Debug\net8.0-windows\GulpoCctv.exe.WebView2\EBWebView\Default lastActive=null
+2026-12-10 03:40:07.749: [INFO] LastUsedProfileDir: C:\Users\FreeStyle\Gulpo\GulpoCctv\bin\Debug\net8.0-windows\GulpoCctv.exe.WebView2\EBWebView\Default
+2026-12-10 03:40:07.749: [INFO] OnDoneLoading sync enabled: 0
+2026-12-10 03:40:07.749: [INFO] BookmarkModelLoaded, ids_reassigned: 0
+2026-12-10 03:40:07.749: [INFO] BookmarksLoadDropped droppedNodes=0
+2026-12-10 03:40:07.749: [INFO] BookmarksSnapshot Startup total=0 bar=0 other=0 mobile=0 showBar=0 showBarNTP=1
+2026-12-10 03:46:52.325: [INFO] BookmarksSnapshot Shutdown total=0 bar=0 other=0 mobile=0 showBar=0 showBarNTP=1
+2026-12-10 03:50:11.058: [INFO] CurrentProfilePath: C:\Users\FreeStyle\Gulpo\GulpoCctv\bin\Debug\net8.0-windows\GulpoCctv.exe.WebView2\EBWebView\Default
+2026-12-10 03:50:11.058: [INFO] Profiles total count: 1
+2026-12-10 03:50:11.058: [INFO] Profile: name=프로필 1 path=C:\Users\FreeStyle\Gulpo\GulpoCctv\bin\Debug\net8.0-windows\GulpoCctv.exe.WebView2\EBWebView\Default lastActive=2026-12-10T03:46:52.265Z
+2026-12-10 03:50:11.058: [INFO] LastUsedProfileDir: C:\Users\FreeStyle\Gulpo\GulpoCctv\bin\Debug\net8.0-windows\GulpoCctv.exe.WebView2\EBWebView\Default
+2026-12-10 03:50:11.058: [INFO] MostRecentlyActiveProfile: name=프로필 1 path=C:\Users\FreeStyle\Gulpo\GulpoCctv\bin\Debug\net8.0-windows\GulpoCctv.exe.WebView2\EBWebView\Default lastActive=2026-12-10T03:46:52.265Z
+2026-12-10 03:50:11.058: [INFO] OnDoneLoading sync enabled: 0
+2026-12-10 03:50:11.058: [INFO] BookmarkModelLoaded, ids_reassigned: 0
+2026-12-10 03:50:11.058: [INFO] BookmarksLoadDropped droppedNodes=0
+2026-12-10 03:50:11.058: [INFO] BookmarksSnapshot Startup total=0 bar=0 other=0 mobile=0 showBar=0 showBarNTP=1
+2026-12-10 03:51:49.964: [INFO] BookmarksSnapshot Shutdown total=0 bar=0 other=0 mobile=0 showBar=0 showBarNTP=1
+2026-12-10 03:52:23.839: [INFO] CurrentProfilePath: C:\Users\FreeStyle\Gulpo\GulpoCctv\bin\Debug\net8.0-windows\GulpoCctv.exe.WebView2\EBWebView\Default
+2026-12-10 03:52:23.839: [INFO] Profiles total count: 1
+2026-12-10 03:52:23.839: [INFO] Profile: name=프로필 1 path=C:\Users\FreeStyle\Gulpo\GulpoCctv\bin\Debug\net8.0-windows\GulpoCctv.exe.WebView2\EBWebView\Default lastActive=2026-12-10T03:51:49.909Z
+2026-12-10 03:52:23.839: [INFO] LastUsedProfileDir: C:\Users\FreeStyle\Gulpo\GulpoCctv\bin\Debug\net8.0-windows\GulpoCctv.exe.WebView2\EBWebView\Default
+2026-12-10 03:52:23.839: [INFO] MostRecentlyActiveProfile: name=프로필 1 path=C:\Users\FreeStyle\Gulpo\GulpoCctv\bin\Debug\net8.0-windows\GulpoCctv.exe.WebView2\EBWebView\Default lastActive=2026-12-10T03:51:49.909Z
+2026-12-10 03:52:23.839: [INFO] OnDoneLoading sync enabled: 0
+2026-12-10 03:52:23.839: [INFO] BookmarkModelLoaded, ids_reassigned: 0
+2026-12-10 03:52:23.839: [INFO] BookmarksLoadDropped droppedNodes=0
+2026-12-10 03:52:23.839: [INFO] BookmarksSnapshot Startup total=0 bar=0 other=0 mobile=0 showBar=0 showBarNTP=1
+2026-12-10 03:52:26.349: [INFO] BookmarksSnapshot Shutdown total=0 bar=0 other=0 mobile=0 showBar=0 showBarNTP=1

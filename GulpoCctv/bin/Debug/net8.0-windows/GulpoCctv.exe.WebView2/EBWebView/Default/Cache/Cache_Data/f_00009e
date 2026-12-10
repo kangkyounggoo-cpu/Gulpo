@@ -1,0 +1,392 @@
+@charset "utf-8";
+@import "global.css";
+
+div.view_state {position:relative; border-top:1px solid #ececec; padding:20px 0 10px 20px; margin:0 auto; float:left; width:310px; height:100%;}
+
+div.view_state h4 {position:relative;font-size:12px; color:#1d2159;}
+div.view_state h4 span {font-weight:normal; display:block; margin-top:3px; color:#607cd4;}
+div.view_state h4 a.btn{position:absolute;top:0;left:235px;text-align:right;}
+
+
+
+div.view_state div.rate {background:url('../img/map/bg_tleft.gif') no-repeat 0 0; overflow:hidden; width:293px; height:58px; padding:10px 0 0 9px; margin:10px 0;}
+div.view_state div.rate ul {float:left;}
+div.view_state div.rate ul.fir {width:151px;}
+div.view_state div.rate ul li {background:url('../img/map/ico_sskyblue.gif') no-repeat 0 4px; color:#fff; font-size:11px; padding-left:6px; margin-bottom:5px;}
+div.view_state div.rate ul li img {margin:0 3px 0 6px; vertical-align:middle;}
+div.view_state div.rate ul li span {font-weight:bold;}
+div.view_state div.rate ul li span.cl_red {color:#d21400;}
+
+/* 소통정보 검색결과 리스트 */
+div.view_state p.view_result {font-size:12px; color:#1d2159; letter-spacing:-1px;}
+div.view_state p.view_result span {color:#d21400;}
+div.view_state dl.res_list {width:298px;}
+div.view_state dl.res_list dt {background:url('../img/ico_sred.gif') no-repeat 0 3px; padding-left:9px; border-bottom:1px solid #dfdfdf; padding-bottom:10px; margin:20px 0; color:#1d2159; font-weight:bold; letter-spacing:-1px;}
+div.view_state dl.res_list dt span {color:#d21400;}
+div.view_state dl.res_list dd {background:url('../img/ico_sblue.gif') no-repeat 0 3px; padding-left:9px; margin-bottom:14px; color:#607cd4; letter-spacing:-1px; height:15px; border-bottom:1px solid #dfdfdf;}
+div.view_state dl.res_list dd strong {color:#1d2159; display:block; margin-bottom:5px; text-decoration:underline;}
+
+/*
+div.view_state div.road_state dl {width:154px; float:left; height:75px; overflow:hidden;}
+div.view_state div.road_state dt {background:url('../img/map/bg_ltraffic02.gif') no-repeat 0 0; height:33px; text-align:center; color:#707070; font-size:11px; padding-top:7px; line-height:1.2em;}
+div.view_state div.road_state dd {width:140px;padding:2px 0 0 2px; height:100%;}
+div.view_state div.road_state dd span {display:block; padding-top:3px; font-size:11px;}
+div.view_state div.road_state dl.lft dd span { float:right;}
+div.view_state div.road_state dl.lft span img {margin:-3px 0 0 4px;}
+div.view_state div.load dl.lft .start_num2 {
+	float:left;
+	background:url(../img/traffic/start_num_bg2.gif) no-repeat 0 0;
+	width:22px;
+	height:22px;
+}
+div.view_state div.road_state dl.rig dd span { float:left;}
+div.view_state div.road_state dl.rig span img {margin:-3px 4px 0 0;}
+div.view_state div.road_state dd span.gr {color:#66a726;}
+div.view_state div.road_state dd span.ye {color:#ffba00;}
+div.view_state div.road_state dd span.re {color:#d21400;}
+div.view_state div.road_state dd span.dr {color:#999;}
+div.view_state div.road_state dd img {vertical-align:top;}
+div.view_state div.road_state dl.on dt {background:url('../img/map/bg_ltraffic01.gif') no-repeat 0 0;}
+*/
+
+/* 소통정보 2010-03-21 수정 */
+div.view_state div.road_state {overflow:hidden;}
+div.view_state div.road_state .fl_l {width:150px;}
+div.view_state div.road_state .fl_l2 {position:absolute; float:right; width:150px; margin-left:0px; display:inline;}
+div.view_state div.road_state table {width:100%;}
+div.view_state div.road_state table td {height:33px; text-align:left; color:#707070; font-size:11px; line-height:1.2em; width:140px; overflow:hidden; padding-right:8px;}
+div.view_state div.road_state .fl_l2 table td {text-align:right; padding-left:8px;}
+div.view_state div.road_state table td.bg {background:url('../img/map/bg_ltraffic02.gif') no-repeat 0 0; padding:0 7px 6px 7px; text-align:center; vertical-align:middle; height:42px; cursor:pointer;}
+div.view_state div.road_state table td.on {background:url('../img/map/bg_ltraffic01.gif') no-repeat 0 0; cursor:pointer;}
+div.view_state span.gr {color:#66a726;}
+div.view_state span.ye {color:#ffba00;}
+div.view_state span.re {color:#d21400;}
+div.view_state span.dr {color:#999;}
+div.view_state .fl_l span {float:right;}
+div.view_state .fl_l2 span {float:left;}
+
+/* ���߻�Ȳ */
+div.search_sudden {position:relative;width:350px;height:64px; border-bottom:1px solid #afb2b7;}
+div.search_sudden strong {margin:0 28px 0 20px;}
+div.search_sudden fieldset {height:24px; padding-top:20px;}
+div.search_sudden fieldset select {width:104px; height:22px; margin-right:6px;}
+div.search_sudden fieldset * {vertical-align:middle;}
+
+div#tab_sudden {height:527px;}
+div#tab_sudden ul.tab {overflow:flow; height:30px; width:303px; background:url('../img/traffic/bg_sudden_tab.gif') repeat-x left bottom;}
+div#tab_sudden ul.tab li {float:left; margin-bottom:-2px;}
+div#tab_sudden div.sudden_list ul {letter-spacing:-1px; font-size:12px; width:303px;}
+div#tab_sudden div.sudden_list dl {margin-top:20px;}
+div#tab_sudden div.sudden_list dl dt {font-weight:bold; color:#505050; padding-left:9px; margin-bottom:7px; background:url('../img/ico_sblue.gif') no-repeat 0 4px;}
+div#tab_sudden div.sudden_list dl dd.details {color:#888; line-height:18px; margin-bottom:7px;}
+div#tab_sudden div.sudden_list dl dd.lst {color:#505050; font-size:11px; padding:6px 0; border-top:1px solid #dfdfdf; border-bottom:1px solid #dfdfdf;}
+div#tab_sudden div.sudden_list dl dd.lst img {margin-right:9px;}
+div#tab_sudden div.sudden_list dl dd.progress {color:#607cd4;}
+div#tab_sudden div.sudden_list dl dd.lst * {vertical-align:middle;}
+
+ul.sudden_paging {text-align:center; margin-top:13px; padding-bottom:50px;}
+ul.sudden_paging li, ul.paging li a {display:inline; color:#505050;}
+ul.sudden_paging li a {padding:0 6px 0 2px; background:url('../img/bg_paging.gif') no-repeat right 0;}
+ul.sudden_paging li a.on {color:#607cd4; font-weight:bold;}
+ul.sudden_paging li span {font-weight:bold;}
+ul.sudden_paging li img {vertical-align:-2px;}
+ul.sudden_paging li.prev a {padding-right:6px;}
+ul.sudden_paging li.prev img {margin-right:2px; vertical-align:middle;}
+ul.sudden_paging li.next a {background:none;background:none; padding-left:4px;}
+ul.sudden_paging li.next a img {vertical-align:middle; margin-left:4px;}
+
+div.view_state div.sudden_list dl dd.cnt {background:url('../img/ico_sred.gif') no-repeat 0 3px; padding-left:9px; border-bottom:1px solid #dfdfdf; padding-bottom:10px; margin:20px 0; color:#1d2159; font-weight:bold; letter-spacing:-1px;}
+div.view_state div.sudden_list dl dd span {color:#d21400;}
+
+
+/* cctv */
+div.search_cctv {float:left;width:350px;height:91px; border-bottom:1px solid #afb2b7;}
+div.search_cctv ul.search_box {margin:20px 0 0 20px;}
+div.search_cctv ul.search_box li {margin-bottom:3px;}
+div.search_cctv ul.search_box li strong {color:#505050; font-size:12px; width:50px; display:block; float:left; padding-top:3px;}
+div.search_cctv ul.search_box li select {width:105px; height:22px; border:1px solid #9f9f9f;}
+div.search_cctv fieldset {height:24px;}
+div.search_cctv fieldset * {vertical-align:middle;}
+
+div.view_state div.cnt dl dt {background:url('../img/ico_sred.gif') no-repeat 0 3px; padding-left:9px; margin:20px 0; color:#1d2159; font-weight:bold; letter-spacing:-1px;}
+div.view_state div.cnt dl dt span {color:#d21400;}
+div.view_state div.cnt table.view_cctv {width:302px; background:url('../img/traffic/bg_cctv.gif') no-repeat left top;}
+div.view_state div.cnt table.view_cctv th {padding:10px 0 20px 0; text-align:center;background:none;}
+div.view_state div.cnt table.view_cctv td {height:30px; border-bottom:1px solid #dfdfdf; padding-left:10px; font-size:11px; color:#6175b4; letter-spacing:-1.2px; background:none;}
+div.view_state div.cnt table.view_cctv td.cen {text-align:center; padding:0;}
+
+/* route */
+div.search_route {float:left;width:350px;height:152px; border-bottom:1px solid #afb2b7;}
+div.search_route ul.search_box {overflow:hidden; margin:20px 0 0 20px;}
+div.search_route ul.search_box li {margin-bottom:3px;}
+div.search_route ul.search_box li strong {color:#505050; font-size:12px; width:50px; display:block; float:left; padding-top:3px;}
+div.search_route ul.search_box li * {vertical-align:top;}
+div.search_route ul.search_box li input.route_text {width:179px; height:19px; border-left:1px solid #607cd4; border-top:1px solid #607cd4; border-bottom:1px solid #607cd4; border-right:none; color:#707070; letter-spacing:-1px;}
+div.search_route ul.search_box li a.search {margin-right:6px; margin-top:1px;}
+div.search_route p.sel_route {margin:8px 0 0 65px; color:#707070; letter-spacing:-1px;}
+div.search_route p.sel_route * {vertical-align:middle;}
+div.search_route p.sel_route input.ra {vertical-align:-2px;}
+div.search_route p.sel_route span {width:60px; display:block; float:left; padding-top:3px;}
+div.search_route p.sel_route .btn {margin-left:40px;}
+
+/*
+div.view_state ul.route_info {width:291px; height:27px; background:url('../img/traffic/bg_tit_route.gif') no-repeat left top; overflow:hidden; padding:15px 0 0 13px; margin-bottom:20px;}
+div.view_state ul.route_info li {float:left; letter-spacing:-1px; color:#bc1200; font-weight:bold; font-size:12px; width:115px; padding-left:8px; background:url('../img/ico_sblue.gif') no-repeat left 4px;}
+div.view_state ul.route_info li strong {color:#000;}
+*/
+
+/* 2011-03-14 수정 */
+div.view_state .route_info ul {width:291px; height:27px; background:url('../img/traffic/bg_tit_route.gif') no-repeat left top; overflow:hidden; padding:15px 0 0 13px; margin-bottom:20px;}
+div.view_state .route_info li {float:left; letter-spacing:-1px; color:#bc1200; font-weight:bold; font-size:12px; width:120px; padding-left:8px; background:url('../img/ico_sblue.gif') no-repeat left 4px;}
+div.view_state .route_info li strong {color:#000;}
+
+.root_description .fir, .root_description .lst {background:url('../img/traffic/bg_departure.gif') no-repeat left top; color:#607cd4; font-weight:bold; vertical-align:top; overflow:hidden; height:31px;}
+.root_description .fir {margin-bottom:10px;}
+.root_description .fir dl {padding-top:0 !important;}
+.root_description .fir dl dt img {position:relative; top:7px;}
+.root_description .fir dd {position:relative; *zoom:1; padding-top:4px;}  
+.root_description .fir dd:after {content:""; display:block; clear:both;}
+.root_description .fir dd .start_num1 {
+	float:left;
+	background:url(../img/traffic/start_num_bg1.gif) no-repeat 0 0;
+	width:22px;
+	height:22px;
+}
+.root_description .fir dd .start_num1 em {
+	display:block;
+	color:#fff; 
+	font-style:normal;
+	padding:5px 0 0 1px;
+	text-align:center;
+}
+.root_description .fir dd .firdd {float:left; padding-top:5px; text-align:center; width:200px;}
+.root_description .lst {padding-bottom:30px;} /**/
+.root_description .lst dl {padding-top:4px !important;}
+.root_description .lst dd {position:relative;}
+.root_description .lst dd .start_num1 {
+	float:left;
+	background:url(../img/traffic/start_num_bg1.gif) no-repeat 0 0;
+	width:22px;
+	height:22px;
+}
+.root_description .lst dd .start_num1 em {
+	display:block;
+	color:#fff; 
+	font-style:normal;
+	padding:5px 0 0 1px;
+	text-align:center;
+}
+.root_description .lst dd .firdd {float:left; padding-top:5px; text-align:center; width:200px;}
+
+.root_description .fir dl, .root_description .lst dl {overflow:hidden; padding-top:9px;}
+.root_description .fir dl dt, .root_description .lst dl dt, .root_description .fir dl dd, .root_description .lst dl dd {float:left;}
+.root_description .fir dl dt, .root_description .lst dl dt {width:47px; padding-left:10px;}
+.root_description .fir dl dt, .root_description .lst dl dt {width:47px; padding-left:10px;}
+.root_description .fir dl dd, .root_description .lst dl dd {width:239px; text-align:center;}
+.load {width:253px; margin-left:50px; height:85px; margin-bottom:10px; background:url('../img/traffic/bg_course.gif') no-repeat left bottom; overflow:hidden;}
+.lstbox .load {background:none; height:50px;}
+.load .lft {float:left; width:78px;}
+.load dl {overflow:hidden; float:left; height:57px;}
+.load dt {width:165px; float:right; color:#707070; font-size:11px; letter-spacing:-0.09em; padding:3px 0 0 0; text-align:left; position:relative;}
+.root_description .numb {position:absolute; left:10px; top:0; font-size:15px; font-weight:bold; color:#707070;}
+.load p .numb {position:absolute; left:20px; top:60px; font-size:15px; font-weight:bold;}
+.root_description .load dt img {vertical-align:middle; margin-right:5px;}
+.root_description .load dt span {font-weight:bold;}
+.root_description .load dt .fc_green {color:#66a726;}
+.root_description .load dt .fc_yellow {color:#ffba00;}
+.root_description .load dt .fc_red {color:#d21400;}
+.root_description .load dd.txt {width:172px; float:right; font-size:11px; color:#707070; line-height:15px; margin-top:4px; letter-spacing:-0.09em;}
+.root_description .load .s_tit_txt {*zoom:1; padding-left:8px;}
+.root_description .load .s_tit_txt:after {content:""; display:block; clear:both;}
+.loadtxt {
+	float:left; 
+	text-align:center; 
+	color:#707070;
+	letter-spacing:-0.09em;
+	width:210px;
+	padding-top:5px;
+}
+.root_description .load .s_tit_txt .start_num2 {
+	float:left;
+	background:url(../img/traffic/start_num_bg2.gif) no-repeat 0 0;
+	width:22px;
+	height:22px;
+}
+.root_description .load .s_tit_txt .start_num2 em {
+	display:block;
+	color:#fff; 
+	font-style:normal;
+	padding:5px 0 0 1px;
+	text-align:center;
+}
+.root_description p.non_inform {width:253px; margin-left:50px; color:#707070; letter-spacing:-0.09em; text-align:center;}
+
+
+div.view_state ul.root_description {width:302px; vertical-align:top;}
+div.view_state ul.root_description li {background:url('../img/traffic/bg_course.gif') no-repeat right top; text-align:right; vertical-align:top; overflow:hidden; height:61px; padding-top:9px; padding-left:53px; text-align:center; position:relative;  font-size:12px; letter-spacing:-1px; color:#707070;}
+div.view_state ul.root_description li strong {position:absolute; left:10px; top:9px;}
+div.view_state ul.root_description li p {text-align:right; padding:12px 12px 0 0; letter-spacing:-1.5px; font-size:11px; color:#999; overflow:hidden;}
+div.view_state ul.root_description li p * {float:right;}
+div.view_state ul.root_description li p img {vertical-align:middle; margin-left:2px;}
+div.view_state ul.root_description li p span {width:80px; display:block; float:right;}
+div.view_state ul.root_description li p span.cl_green {color:#66a726;}
+div.view_state ul.root_description li p span.cl_yellow {color:#ffba00;}
+div.view_state ul.root_description li p span.cl_red {color:#d21400;}
+div.view_state ul.root_description li.bg {background:url('../img/traffic/bg_departure.gif') no-repeat left top; color:#607cd4; font-weight:bold;}
+
+
+div.view_state dl.network {width:298px;}
+div.view_state dl.network dt {background:url('../img/ico_sred.gif') no-repeat 0 3px; padding-left:9px; border-bottom:1px solid #dfdfdf; padding-bottom:10px; margin:20px 0; color:#1d2159; font-weight:bold; letter-spacing:-1px;}
+div.view_state dl.network dt span {color:#d21400;}
+div.view_state table.network {width:302px;}
+div.view_state table.network td {background:url('../img/ico_sblue.gif') no-repeat 0 9px; height:30px; border-bottom:1px solid #dfdfdf; padding-left:10px; font-size:11px; color:#6175b4; letter-spacing:-1.2px;}
+div.view_state table.network td strong {color:#1d2159; display:block; margin-bottom:5px; text-decoration:underline;}
+
+/*  */
+div#accident, div#overspeed {clear:both;}
+
+ul.acctident_list {border-bottom:1px solid #afb2b7; width:287px; overflow:hidden; margin:5px 0 14px 0; padding:0 0 4px 16px;}
+ul.acctident_list li {float:left;}
+ul.acctident_list li a {width:70px; display:block; font-size:11px; color:#909090; letter-spacing:-1.5px; height:15px; padding-top:5px; text-align:center;}
+ul.acctident_list li a.on, ul.acctident_list li a:hover {background:#8d9fd9; color:#fff; font-weight:bold;}
+
+div#accident div.road dl dt {background:url('../img/ico_sred.gif') no-repeat 0 3px; padding-left:9px; border-bottom:1px solid #dfdfdf; padding-bottom:10px; margin:20px 0; color:#1d2159; font-weight:bold; letter-spacing:-1px;}
+div#accident div.road dl dt span {color:#d21400;}
+div#accident div.road ul {line-height:15px; width:360px;}
+div#accident div.road ul li {margin:0; padding:0;}
+div#accident div.road ul li strong {font-weight:bold; font-size:12px; color:505050; letter-spacing:-1px; display:block; margin-bottom:5px;}
+div#accident div.road ul li ul.acc_details {overflow:hidden; clear:both; line-height:16px; border-bottom:1px solid #dfdfdf; padding:6px 0;}
+div#accident div.road ul li ul.acc_details li.lftblack {float:left; background:url('../img/ico_sblack.gif') no-repeat 1px 3px; color:#505050; letter-spacing:-1.5px; display:block; padding-left:8px; margin:0 0 0 12px;}
+div#accident div.road ul li ul.acc_details li.rigred {float:left; background:url('../img/ico_sred.gif') no-repeat 1px 3px; color:#bc1200; letter-spacing:-1.5px; display:block; padding-left:8px; margin:0 0 0 12px;}
+div#accident div.road ul li ul.acc_details li.rigblue {float:left; background:url('../img/ico_sblue.gif') no-repeat 1px 3px; color:#607cd4; letter-spacing:-1.5px; display:block; padding-left:8px; margin:0 0 0 12px;}
+
+div#overspeed div.road dl dt {background:url('../img/ico_sred.gif') no-repeat 0 3px; padding-left:9px; border-bottom:1px solid #dfdfdf; padding-bottom:10px; margin:20px 0; color:#1d2159; font-weight:bold; letter-spacing:-1px;}
+div#overspeed div.road dl dt span {color:#d21400;}
+div#overspeed div.road ul {line-height:15px; width:360px;}
+div#overspeed div.road ul li {margin:0; padding:0;}
+div#overspeed div.road ul li strong {font-weight:bold; font-size:12px; color:505050; letter-spacing:-1px; display:block; margin-bottom:5px;}
+div#overspeed div.road ul li ul.acc_details {overflow:hidden; clear:both; line-height:16px; border-bottom:1px solid #dfdfdf; padding:6px 0;}
+div#overspeed div.road ul li ul.acc_details li.lftblack {float:left; background:url('../img/ico_sblack.gif') no-repeat 1px 3px; color:#505050; letter-spacing:-1.5px; display:block; padding-left:8px; margin:0 0 0 12px;}
+div#overspeed div.road ul li ul.acc_details li.rigred {float:left; background:url('../img/ico_sred.gif') no-repeat 1px 3px; color:#bc1200; letter-spacing:-1.5px; display:block; padding-left:8px; margin:0 0 0 12px;}
+div#overspeed div.road ul li ul.acc_details li.rigblue {float:left; background:url('../img/ico_sblue.gif') no-repeat 1px 3px; color:#607cd4; letter-spacing:-1.5px; display:block; padding-left:8px; margin:0 0 0 12px;}
+
+
+/*  */
+div#accident div.expressway ul.expressway_list li {margin:0; padding:0px; border-bottom:1px solid #dfdfdf; padding:6px 0;}
+div#accident div.expressway ul.expressway_list {overflow:hidden; clear:both; line-height:16px; line-height:15px; width:300px;}
+div#accident div.expressway ul.expressway_list li strong {font-weight:bold; font-size:12px; color:505050; letter-spacing:-1px; display:block; margin-bottom:5px;}
+div#accident div.expressway ul.expressway_list li span {background:url('../img/ico_sblue.gif') no-repeat 1px 3px; color:#505050; letter-spacing:-1px; display:block; padding-left:10px; width:275px; line-height:16px;}
+
+/* 2011-04-01 경로검색 추가 */
+
+.routing {
+	*zoom:1;
+	background:url('../img/traffic/routing_bg.gif') no-repeat 0 0;
+	width:302px;
+	height:32px;
+	margin-bottom:10px;
+}
+.routing:after {content:""; display:block; clear:both;}
+.routing span {
+	display:block;
+	float:left;
+	width:52px;
+	text-align:center;
+	padding-top:8px;
+}
+.routing em {
+	display:block;
+	float:left;
+	font-style:normal;
+	font-weight:bold;
+	width:240px;
+	text-align:center;
+	padding:8px 0 0 5px;
+}
+
+.routing2 {
+	*zoom:1;
+	background:url('../img/traffic/routing_bg2.gif') no-repeat 0 0;
+	width:302px;
+	height:32px;
+	margin-bottom:10px;
+}
+.routing2:after {content:""; display:block; clear:both;}
+.routing2 span {
+	display:block;
+	float:left;
+	width:52px;
+	text-align:center;
+	padding-top:8px;
+}
+.routing2 em {
+	display:block;
+	float:left;
+	font-style:normal;
+	font-weight:bold;
+	width:240px;
+	text-align:center;
+	padding:8px 0 0 5px;
+	color:#617cd5;
+}
+
+
+
+.rootnum {
+	background:url(../img/traffic/rootnum_bg.gif) no-repeat 0 0;
+	width:22px;
+	height:22px;
+	display:block;
+	color:#fff;
+	font-style:normal;
+	font-weight:bold;
+	text-align:center;
+	padding-top:4px;
+}
+
+.mapsearch_list {
+	width:305px;
+}
+.mapsearch_list li {
+	*zoom:1;
+	background:url(../img/traffic/line_bg.gif) repeat-x 0 bottom;	
+	padding-bottom:10px;
+	margin-bottom:10px;
+	cursor:pointer;
+}
+.mapsearch_list li:after {content:""; display:block; clear:both;}
+.mapsearch_list li .numlist {
+	float:left; 
+	width:39px; 
+	padding-left:13px;
+	margin-top:10px;
+}
+.mapsearch_list li span {
+	float:left;
+	width:60px;
+	text-align:center;
+}
+.mapsearch_list li dl {
+	float:left;
+	width:190px;
+	color:#707070;
+}
+.mapsearch_list li dl dt {margin-bottom:5px;}
+.mapsearch_list li dl dt em {
+	font-style:normal;
+	color:#66a726;
+	font-weight:bold;
+	margin-left:5px;
+	word-break:keep-all;
+	word-break:break-all;
+}
+
+.mapsearch_list li dl dt em .fc_green {color:#66a726;}
+.mapsearch_list li dl dt em .fc_yellow {color:#ffba00;}
+.mapsearch_list li dl dt em .fc_red {color:#d21400;}
+
+
+
+.mapsearch_list li dl dt span {width:auto;}
+.mapsearch_list li dl dd {line-height:1.2;}
+
