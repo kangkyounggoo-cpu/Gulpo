@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gulpo-cctv-web-v1';
+const CACHE_NAME = 'gulpo-cctv-web-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -25,12 +25,20 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  // 외부 실시간 스트림(.m3u8/.ts)과 날씨 API는 항상 네트워크 우선
-  if (url.origin !== self.location.origin) {
+  if (url.origin !== self.location.origin || event.request.method !== 'GET') {
     return;
   }
 
+  // 온라인일 때는 항상 최신 배포 파일을 우선 가져오고, 오프라인일 때만 캐시 사용
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request)
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
