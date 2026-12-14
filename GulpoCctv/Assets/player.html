@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gulpo CCTV Player</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      overflow: hidden;
+      font-family: 'Segoe UI', 'Malgun Gothic', sans-serif;
+    }
+
+    #video {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background: #000000;
+      object-fit: cover;
+    }
+
+    .hud-status {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.86), rgba(2, 6, 23, 0.96));
+      color: #cbd5e1;
+      font-size: 13px;
+      z-index: 10;
+      transition: opacity 0.25s ease;
+    }
+
+    .hud-status.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid rgba(148, 163, 184, 0.25);
+      border-top-color: #38bdf8;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .hud-res {
+      position: fixed;
+      right: 8px;
+      bottom: 8px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: rgba(226, 232, 240, 0.85);
+      font-size: 11px;
+      font-family: Consolas, monospace;
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    body:hover .hud-res.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <video id="video" autoplay muted playsinline></video>
+
+  <div id="overlay" class="hud-status">
+    <div class="spinner"></div>
+    <div id="statusText">실시간 CCTV 영상 연결 중...</div>
+  </div>
+
+  <div id="resBadge" class="hud-res"></div>
+
+  <script src="./hls.min.js"></script>
+  <script>
+    const video = document.getElementById('video');
+    const overlay = document.getElementById('overlay');
+    const statusText = document.getElementById('statusText');
+    const resBadge = document.getElementById('resBadge');
+
+    let hls = null;
+    let currentUrl = '';
+    let retryTimer = null;
+    let watchdogTimer = null;
+    let lastTime = -1;
+    let stallCount = 0;
+
+    function notifyHost(payload) {
+      if (window.chrome && window.chrome.webview) {
+        window.chrome.webview.postMessage(payload);
+      }
+    }
+
+    function setOverlay(visible, message) {
+      if (message) statusText.textContent = message;
+      overlay.classList.toggle('hidden', !visible);
+    }
+
+    function setFitMode(mode) {
+      video.style.objectFit = mode === 'contain' ? 'contain' : 'cover';
+    }
+
+    function destroyPlayer() {
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      if (watchdogTimer) {
+        clearInterval(watchdogTimer);
+        watchdogTimer = null;
+      }
+      if (hls) {
+        hls.destroy();
+        hls = null;
+      }
+      video.removeAttribute('src');
+      video.load();
+    }
+
+    function scheduleReconnect(delayMs, reason) {
+      if (retryTimer) return;
+      setOverlay(true, reason || '연결 재시도 중...');
+      notifyHost({ type: 'status', state: 'reconnecting', detail: reason || '' });
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        if (currentUrl) loadStream(currentUrl);
+      }, delayMs);
+    }
+
+    function loadStream(url) {
+      currentUrl = url;
+      destroyPlayer();
+      stallCount = 0;
+      lastTime = -1;
+
+      if (!url) {
+        setOverlay(true, '스트림 URL이 지정되지 않았습니다.');
+        notifyHost({ type: 'status', state: 'error', detail: 'Empty URL' });
+        return;
+      }
+
+      setOverlay(true, '실시간 CCTV 영상 연결 중...');
+      notifyHost({ type: 'status', state: 'connecting', detail: '' });
+
+      if (window.Hls && Hls.isSupported()) {
+        hls = new Hls({
+          enableWorker: true,
+          lowLatencyMode: true,
+          liveSyncDurationCount: 2,
+          liveMaxLatencyDurationCount: 6,
+          maxBufferLength: 10,
+          maxMaxBufferLength: 20,
+          manifestLoadingTimeOut: 8000,
+          fragLoadingTimeOut: 8000
+        });
+
+        hls.loadSource(url);
+        hls.attachMedia(video);
+
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          video.play().catch(() => {});
+        });
+
+        hls.on(Hls.Events.FRAG_LOADED, () => {
+          stallCount = 0;
+        });
+
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          if (!data.fatal) return;
+          switch (data.type) {
+            case Hls.ErrorTypes.NETWORK_ERROR:
+              scheduleReconnect(2500, '네트워크 지연 — 스트림 재연결 중...');
+              break;
+            case Hls.ErrorTypes.MEDIA_ERROR:
+              hls.recoverMediaError();
+              break;
+            default:
+              scheduleReconnect(3000, '스트림 재초기화 중...');
+              break;
+          }
+        });
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = url;
+        video.play().catch(() => {});
+      } else {
+        setOverlay(true, 'HLS 재생을 지원하지 않는 환경입니다.');
+        notifyHost({ type: 'status', state: 'error', detail: 'HLS unsupported' });
+        return;
+      }
+
+      watchdogTimer = setInterval(() => {
+        if (video.readyState >= 2 && !video.paused) {
+          if (video.currentTime === lastTime) {
+            stallCount++;
+            if (stallCount >= 6) {
+              scheduleReconnect(1000, '영상 응답 지연 — 자동 복구 중...');
+            }
+          } else {
+            stallCount = 0;
+            lastTime = video.currentTime;
+          }
+        }
+      }, 2000);
+    }
+
+    video.addEventListener('playing', () => {
+      setOverlay(false);
+      const res = video.videoWidth && video.videoHeight
+        ? `${video.videoWidth}x${video.videoHeight}`
+        : 'LIVE';
+      resBadge.textContent = res;
+      resBadge.classList.add('visible');
+      notifyHost({ type: 'status', state: 'playing', detail: res });
+    });
+
+    video.addEventListener('waiting', () => {
+      notifyHost({ type: 'status', state: 'buffering', detail: '' });
+    });
+
+    document.addEventListener('dblclick', () => {
+      notifyHost({ type: 'toggleMaximize' });
+    });
+
+    // WPF에서 직접 호출할 수 있는 전역 API
+    window.gulpoPlayer = {
+      loadStream,
+      setFitMode,
+      reload: () => { if (currentUrl) loadStream(currentUrl); }
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    setFitMode(params.get('fit') || 'cover');
+    const initialUrl = params.get('url');
+    if (initialUrl) {
+      loadStream(initialUrl);
+    }
+  </script>
+</body>
+</html>

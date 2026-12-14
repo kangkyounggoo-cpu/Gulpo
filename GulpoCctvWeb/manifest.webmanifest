@@ -1,0 +1,19 @@
+{
+  "name": "김포시 걸포동 실시간 교통 CCTV & 날씨",
+  "short_name": "걸포 CCTV",
+  "description": "김포시 걸포동 주변 실시간 교통 CCTV 2x2 및 날씨 대시보드",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

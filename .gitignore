@@ -1,0 +1,14 @@
+# .NET / WPF build artifacts
+**/bin/
+**/obj/
+**/*.user
+**/*.suo
+.vs/
+
+# WebView2 runtime user data
+**/*.WebView2/
+**/EBWebView/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db

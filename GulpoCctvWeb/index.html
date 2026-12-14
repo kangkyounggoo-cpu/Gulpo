@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>김포시 걸포동 실시간 교통 CCTV &amp; 날씨 대시보드</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="live-pill"><span class="live-dot" id="liveDot"></span>LIVE</span>
+        <h1 class="app-title">김포시 걸포동 실시간 교통 CCTV</h1>
+        <span class="app-subtitle">좌측 2/3: 교통 CCTV (2×2) · 우측 1/3: 걸포동 실시간 날씨</span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn" id="btnFitMode" title="화면 꽉 채우기 / 원본 비율 전환">비율: 꽉 채우기</button>
+        <button type="button" class="btn" id="btnToggleWeather" title="우측 날씨 패널 표시/숨기기">날씨: 켜짐</button>
+        <button type="button" class="btn" id="btnRestoreQuad" disabled title="2×2 4분할 복귀 (Esc)">4분할 복귀</button>
+        <button type="button" class="btn" id="btnRefreshAll" title="전체 CCTV 및 날씨 새로고침">전체 새로고침</button>
+        <button type="button" class="btn" id="btnFullscreen" title="전체화면 전환">전체화면</button>
+        <div class="clock-pill" id="clockText">--:--:--</div>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace: Left 2/3 (2x2 CCTV) + Right 1/3 (Weather) -->
+    <main class="workspace" id="workspace">
+      <section class="cctv-grid" id="cctvGrid" aria-label="김포시 걸포동 교통 CCTV 4분할">
+        <!-- 4 tiles injected by app.js -->
+      </section>
+
+      <aside class="weather-panel" id="weatherPanel" aria-label="김포시 걸포동 실시간 날씨">
+        <div class="panel-header">
+          <div class="panel-header-left">
+            <span class="weather-badge">걸포동 날씨</span>
+            <select id="weatherRegionSelect" class="dark-select" aria-label="날씨 지역 선택"></select>
+          </div>
+          <div class="panel-header-right">
+            <a id="naverWeatherLink"
+               class="icon-btn naver-link-btn"
+               href="https://weather.naver.com/today/02570102"
+               target="_blank"
+               rel="noopener noreferrer"
+               title="네이버 날씨에서 열기">네이버 ↗</a>
+            <button type="button" class="icon-btn" id="btnWeatherReload" title="날씨 새로고침">↻</button>
+          </div>
+        </div>
+
+        <div class="weather-body" id="weatherBody">
+          <div class="weather-loading">걸포동 실시간 날씨를 불러오는 중...</div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="./hls.min.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
