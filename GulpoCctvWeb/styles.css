@@ -1,16 +1,16 @@
 :root {
-  --bg: #090d16;
-  --panel: #0f172a;
-  --card: #131c31;
-  --border: #1e293b;
-  --border-strong: #334155;
-  --text: #f1f5f9;
-  --muted: #94a3b8;
+  --bg: #f1f5f9;
+  --panel: #ffffff;
+  --card: #f8fafc;
+  --border: #cbd5e1;
+  --border-strong: #94a3b8;
+  --text: #0f172a;
+  --muted: #475569;
   --dim: #64748b;
-  --accent: #38bdf8;
-  --green: #10b981;
-  --amber: #f59e0b;
-  --red: #ef4444;
+  --accent: #0284c7;
+  --green: #059669;
+  --amber: #d97706;
+  --red: #dc2626;
   --naver: #03c75a;
 }
 
@@ -62,9 +62,9 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: #064e3b;
-  border: 1px solid var(--green);
-  color: #6ee7b7;
+  background: #d1fae5;
+  border: 1px solid #10b981;
+  color: #059669;
   font-size: 10px;
   font-weight: 700;
   padding: 2px 7px;
@@ -83,6 +83,7 @@ html, body {
 .app-title {
   font-size: 15px;
   font-weight: 700;
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -104,9 +105,9 @@ html, body {
 }
 
 .btn {
-  background: #1e293b;
-  color: #e2e8f0;
-  border: 1px solid var(--border-strong);
+  background: #f8fafc;
+  color: #1e293b;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 6px 10px;
   font-size: 12px;
@@ -116,7 +117,7 @@ html, body {
 }
 
 .btn:hover:not(:disabled) {
-  background: #334155;
+  background: #e2e8f0;
   border-color: var(--accent);
 }
 
@@ -126,8 +127,8 @@ html, body {
 }
 
 .clock-pill {
-  background: #1e293b;
-  border: 1px solid var(--border-strong);
+  background: #f8fafc;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 5px 10px;
   font-size: 12px;
@@ -173,12 +174,13 @@ html, body {
 .cctv-tile {
   display: flex;
   flex-direction: column;
-  background: #000000;
+  background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 8px;
   overflow: hidden;
   min-width: 0;
   min-height: 0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
 .cctv-tile.hidden-tile {
@@ -213,7 +215,7 @@ html, body {
 }
 
 .cam-badge {
-  background: #1e293b;
+  background: #e0f2fe;
   color: var(--accent);
   font-size: 10px;
   font-weight: 700;
@@ -230,13 +232,13 @@ html, body {
   flex-shrink: 0;
 }
 
-.status-dot.playing { background: var(--green); }
+.status-dot.playing { background: #10b981; }
 .status-dot.error { background: var(--red); }
 
 .dark-select {
-  background: #1e293b;
-  color: #f8fafc;
-  border: 1px solid var(--border-strong);
+  background: #f8fafc;
+  color: var(--text);
+  border: 1px solid var(--border);
   border-radius: 5px;
   padding: 3px 6px;
   font-size: 12px;
@@ -288,19 +290,20 @@ html, body {
 }
 
 .icon-btn:hover {
-  background: #1e293b;
-  color: #f8fafc;
+  background: #e2e8f0;
+  color: var(--text);
 }
 
 .naver-link-btn {
-  background: rgba(3, 199, 90, 0.14);
-  border-color: rgba(3, 199, 90, 0.45);
-  color: #4ade80;
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #059669;
   font-size: 11px;
 }
 
 .naver-link-btn:hover {
-  background: rgba(3, 199, 90, 0.28);
+  background: #03c75a;
+  border-color: #03c75a;
   color: #ffffff;
 }
 
@@ -309,7 +312,7 @@ html, body {
   position: relative;
   flex: 1;
   min-height: 0;
-  background: #000000;
+  background: #e2e8f0;
 }
 
 .video-el {
@@ -317,7 +320,7 @@ html, body {
   height: 100%;
   display: block;
   object-fit: cover;
-  background: #000000;
+  background: #e2e8f0;
 }
 
 .video-el.fit-contain {
@@ -332,9 +335,10 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: rgba(2, 6, 23, 0.85);
-  color: #cbd5e1;
+  background: rgba(241, 245, 249, 0.92);
+  color: #334155;
   font-size: 12px;
+  font-weight: 600;
   transition: opacity 0.25s ease;
 }
 
@@ -346,7 +350,7 @@ html, body {
 .spinner {
   width: 24px;
   height: 24px;
-  border: 3px solid rgba(148, 163, 184, 0.25);
+  border: 3px solid rgba(148, 163, 184, 0.35);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.9s linear infinite;
@@ -366,6 +370,7 @@ html, body {
   overflow: hidden;
   min-width: 0;
   min-height: 0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
 .weather-badge {
@@ -396,8 +401,8 @@ html, body {
 }
 
 .weather-hero {
-  background: linear-gradient(135deg, #162442 0%, #0f172a 100%);
-  border: 1px solid #233554;
+  background: linear-gradient(135deg, #e0f2fe 0%, #f8fafc 100%);
+  border: 1px solid #bae6fd;
   border-radius: 10px;
   padding: 14px;
   display: flex;
@@ -426,6 +431,7 @@ html, body {
 .hero-temp {
   font-size: 36px;
   font-weight: 800;
+  color: #0f172a;
   letter-spacing: -1px;
   line-height: 1;
 }
@@ -433,7 +439,7 @@ html, body {
 .hero-cond {
   font-size: 15px;
   font-weight: 700;
-  color: #e2e8f0;
+  color: #0f172a;
 }
 
 .hero-sub {
@@ -449,8 +455,8 @@ html, body {
 }
 
 .metric-box {
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(51, 65, 85, 0.65);
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #cbd5e1;
   border-radius: 7px;
   padding: 7px 8px;
   text-align: center;
@@ -465,7 +471,7 @@ html, body {
   font-size: 13px;
   font-weight: 700;
   margin-top: 2px;
-  color: #f8fafc;
+  color: var(--text);
 }
 
 /* Air Quality */
@@ -487,6 +493,7 @@ html, body {
 
 .air-name {
   font-size: 12px;
+  font-weight: 600;
   color: var(--muted);
 }
 
@@ -503,10 +510,10 @@ html, body {
   border-radius: 999px;
 }
 
-.grade-good { background: rgba(16, 185, 129, 0.16); color: #34d399; }
-.grade-fair { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
-.grade-poor { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
-.grade-bad  { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+.grade-good { background: #dcfce7; color: #15803d; }
+.grade-fair { background: #e0f2fe; color: #0369a1; }
+.grade-poor { background: #fef3c7; color: #b45309; }
+.grade-bad  { background: #fee2e2; color: #b91c1c; }
 
 /* Section Card */
 .section-card {
@@ -532,7 +539,7 @@ html, body {
   overflow-x: auto;
   padding-bottom: 4px;
   scrollbar-width: thin;
-  scrollbar-color: #334155 transparent;
+  scrollbar-color: #cbd5e1 transparent;
 }
 
 .hourly-scroll::-webkit-scrollbar {
@@ -540,13 +547,13 @@ html, body {
 }
 
 .hourly-scroll::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #cbd5e1;
   border-radius: 999px;
 }
 
 .hour-item {
   flex: 0 0 56px;
-  background: rgba(15, 23, 42, 0.75);
+  background: #ffffff;
   border: 1px solid var(--border);
   border-radius: 7px;
   padding: 7px 4px;
@@ -558,8 +565,8 @@ html, body {
 
 .hour-time { font-size: 11px; color: var(--muted); }
 .hour-icon { font-size: 17px; }
-.hour-temp { font-size: 13px; font-weight: 700; }
-.hour-pop { font-size: 10px; color: var(--accent); }
+.hour-temp { font-size: 13px; font-weight: 700; color: var(--text); }
+.hour-pop { font-size: 10px; font-weight: 600; color: var(--accent); }
 
 .daily-list {
   display: flex;
@@ -574,18 +581,18 @@ html, body {
   gap: 8px;
   font-size: 12px;
   padding: 4px 2px;
-  border-bottom: 1px solid rgba(30, 41, 59, 0.65);
+  border-bottom: 1px solid #e2e8f0;
 }
 
 .daily-row:last-child {
   border-bottom: none;
 }
 
-.daily-day { font-weight: 600; color: #e2e8f0; }
-.daily-pop { color: var(--accent); font-size: 11px; }
+.daily-day { font-weight: 600; color: var(--text); }
+.daily-pop { color: var(--accent); font-size: 11px; font-weight: 600; }
 .daily-temps { font-family: ui-monospace, Consolas, monospace; font-weight: 700; }
-.temp-min { color: #60a5fa; }
-.temp-max { color: #fb923c; }
+.temp-min { color: #2563eb; }
+.temp-max { color: #ea580c; }
 
 .weather-footer {
   font-size: 11px;

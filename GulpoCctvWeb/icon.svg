@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="24" fill="#090d16"/>
-  <rect x="14" y="14" width="46" height="46" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
-  <rect x="68" y="14" width="46" height="46" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
-  <rect x="14" y="68" width="46" height="46" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
-  <rect x="68" y="68" width="46" height="46" rx="8" fill="#064e3b" stroke="#10b981" stroke-width="3"/>
-  <circle cx="91" cy="91" r="10" fill="#10b981"/>
+  <rect width="128" height="128" rx="24" fill="#f1f5f9"/>
+  <rect x="14" y="14" width="46" height="46" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="3"/>
+  <rect x="68" y="14" width="46" height="46" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="3"/>
+  <rect x="14" y="68" width="46" height="46" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="3"/>
+  <rect x="68" y="68" width="46" height="46" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="3"/>
+  <circle cx="91" cy="91" r="10" fill="#059669"/>
 </svg>

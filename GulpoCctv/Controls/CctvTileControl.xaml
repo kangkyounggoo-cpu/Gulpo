@@ -3,8 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf">
     <Border x:Name="RootBorder"
-            Background="#000000"
-            BorderBrush="#1E293B"
+            Background="#FFFFFF"
+            BorderBrush="#CBD5E1"
             BorderThickness="1"
             CornerRadius="6"
             ClipToBounds="True">
@@ -16,8 +16,8 @@
 
             <!-- Compact Tile Title Bar -->
             <Border Grid.Row="0"
-                    Background="#0F172A"
-                    BorderBrush="#1E293B"
+                    Background="#FFFFFF"
+                    BorderBrush="#CBD5E1"
                     BorderThickness="0,0,0,1"
                     Padding="8,0">
                 <Grid>
@@ -29,12 +29,12 @@
 
                     <!-- Channel Badge & Live Status Dot -->
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
-                        <Border Background="#1E293B" CornerRadius="3" Padding="6,2" Margin="0,0,7,0">
+                        <Border Background="#E0F2FE" CornerRadius="3" Padding="6,2" Margin="0,0,7,0">
                             <TextBlock x:Name="ChannelLabel"
                                        Text="CAM 1"
                                        FontSize="10"
                                        FontWeight="Bold"
-                                       Foreground="#38BDF8"/>
+                                       Foreground="#0284C7"/>
                         </Border>
                         <Ellipse x:Name="StatusDot"
                                  Width="8"
@@ -66,7 +66,7 @@
                                    Text="연결 중"
                                    FontSize="11"
                                    FontFamily="Consolas, Segoe UI"
-                                   Foreground="#94A3B8"
+                                   Foreground="#475569"
                                    VerticalAlignment="Center"
                                    Margin="0,0,6,0"/>
                         <Button x:Name="BtnReload"
@@ -87,7 +87,7 @@
             <!-- Full-Bleed WebView2 Video Surface -->
             <wv2:WebView2 x:Name="WebView"
                           Grid.Row="1"
-                          DefaultBackgroundColor="#000000"/>
+                          DefaultBackgroundColor="#F1F5F9"/>
         </Grid>
     </Border>
 </UserControl>
