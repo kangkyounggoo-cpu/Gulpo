@@ -22,14 +22,14 @@ public sealed class GimpoCctvService
     };
 
     /// <summary>
-    /// 초기 실행 시 즉시 로드할 걸포동 주변 핵심 실시간 CCTV 4곳.
+    /// 초기 실행 시 즉시 로드할 실시간 CCTV 4곳 (상단: 걸포동 2곳, 하단: 풍무동 2곳).
     /// </summary>
     public static IReadOnlyList<CctvCamera> GetDefaultFourCameras() =>
     [
         new("CCTV049", "걸포사거리", "북변동 657-9", "https://gimpo.cctvstream.net:8443/c048/playlist.m3u8", 37.630428, 126.710930, 0.28),
         new("CCTV036", "북변사거리", "걸포동 340-2", "https://gimpo.cctvstream.net:8443/c035/playlist.m3u8", 37.631191, 126.702866, 0.45),
-        new("CCTV028", "서촌교인근", "걸포동 4-220", "https://gimpo.cctvstream.net:8443/c027/playlist.m3u8", 37.638981, 126.703246, 0.93),
-        new("CCTV039", "북변IC(북변교)", "걸포동 907-4", "https://gimpo.cctvstream.net:8443/c038/playlist.m3u8", 37.637205, 126.716072, 0.95),
+        new("CCTV041", "유현사거리", "풍무동 762", "https://gimpo.cctvstream.net:8443/c040/playlist.m3u8", 37.596117, 126.721887, 4.12),
+        new("CCTV040", "풍무사거리", "풍무동 115-7", "https://gimpo.cctvstream.net:8443/c039/playlist.m3u8", 37.606411, 126.722656, 3.07),
     ];
 
     /// <summary>
@@ -49,6 +49,10 @@ public sealed class GimpoCctvService
         new("CCTV001", "김포레코파크앞", "걸포동 2-307", "https://gimpo.cctvstream.net:8443/c001/playlist.m3u8", 37.646105, 126.707712, 1.62),
         new("CCTV029", "감정1교앞", "감정동 382-5", "https://gimpo.cctvstream.net:8443/c028/playlist.m3u8", 37.626224, 126.686041, 2.02),
         new("CCTV045", "사우아이파크정문앞", "사우동 166-5", "https://gimpo.cctvstream.net:8443/c044/playlist.m3u8", 37.620022, 126.727764, 2.16),
+        new("CCTV041", "유현사거리", "풍무동 762", "https://gimpo.cctvstream.net:8443/c040/playlist.m3u8", 37.596117, 126.721887, 4.12),
+        new("CCTV040", "풍무사거리", "풍무동 115-7", "https://gimpo.cctvstream.net:8443/c039/playlist.m3u8", 37.606411, 126.722656, 3.07),
+        new("CCTV044", "풍무역2번출구앞", "풍무동 249-5", "https://gimpo.cctvstream.net:8443/c043/playlist.m3u8", 37.612759, 126.731790, 2.95),
+        new("CCTV043", "새장터공원사거리", "풍무동 368-11", "https://gimpo.cctvstream.net:8443/c042/playlist.m3u8", 37.606664, 126.730970, 3.41),
     ];
 
     /// <summary>

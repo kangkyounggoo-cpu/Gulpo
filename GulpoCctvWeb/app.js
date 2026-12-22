@@ -12,6 +12,10 @@ const CAMERAS = [
   { id: 'CCTV001', name: '김포레코파크앞', addr: '걸포동 2-307', dist: '1.62km', url: 'https://gimpo.cctvstream.net:8443/c001/playlist.m3u8' },
   { id: 'CCTV029', name: '감정1교앞', addr: '감정동 382-5', dist: '2.02km', url: 'https://gimpo.cctvstream.net:8443/c028/playlist.m3u8' },
   { id: 'CCTV045', name: '사우아이파크정문앞', addr: '사우동 166-5', dist: '2.16km', url: 'https://gimpo.cctvstream.net:8443/c044/playlist.m3u8' },
+  { id: 'CCTV041', name: '유현사거리', addr: '풍무동 762', dist: '4.12km', url: 'https://gimpo.cctvstream.net:8443/c040/playlist.m3u8' },
+  { id: 'CCTV040', name: '풍무사거리', addr: '풍무동 115-7', dist: '3.07km', url: 'https://gimpo.cctvstream.net:8443/c039/playlist.m3u8' },
+  { id: 'CCTV044', name: '풍무역2번출구앞', addr: '풍무동 249-5', dist: '2.95km', url: 'https://gimpo.cctvstream.net:8443/c043/playlist.m3u8' },
+  { id: 'CCTV043', name: '새장터공원사거리', addr: '풍무동 368-11', dist: '3.41km', url: 'https://gimpo.cctvstream.net:8443/c042/playlist.m3u8' },
 ];
 
 // 김포시 주요 지역 좌표 및 네이버 날씨 코드
@@ -26,8 +30,8 @@ const WEATHER_REGIONS = [
   { code: '02570109', name: '김포시 구래동', lat: 37.6440, lon: 126.6290 },
 ];
 
-const DEFAULT_FOUR_IDS = ['CCTV049', 'CCTV036', 'CCTV028', 'CCTV039'];
-const STORAGE_KEY = 'gulpo_cctv_web_prefs_v1';
+const DEFAULT_FOUR_IDS = ['CCTV049', 'CCTV036', 'CCTV041', 'CCTV040'];
+const STORAGE_KEY = 'gulpo_cctv_web_prefs_v2';
 
 const state = {
   coverFit: true,
