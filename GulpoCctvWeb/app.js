@@ -647,13 +647,14 @@ async function loadStocks() {
       const dir = item.compareToPreviousPrice?.name || 'UNCHANGED';
       const cls = dir === 'RISING' ? 'stock-up' : dir === 'FALLING' ? 'stock-down' : 'stock-flat';
       const cardCls = dir === 'RISING' ? 'is-up' : dir === 'FALLING' ? 'is-down' : '';
-      const sign = dir === 'RISING' ? '+' : '';
+      const diff = item.compareToPreviousClosePrice || '0';
+      const badge = dir === 'RISING' ? `▲ ${diff}` : dir === 'FALLING' ? `▼ ${diff.replace(/^-/, '')}` : '0';
       return `
         <div class="stock-item ${cardCls}">
           <span class="stock-name" title="${item.stockName}">${item.stockName}</span>
           <span class="stock-right">
             <span class="stock-price">${item.closePrice}</span>
-            <span class="stock-ratio ${cls}">${sign}${item.fluctuationsRatio}%</span>
+            <span class="stock-ratio ${cls}">${badge}</span>
           </span>
         </div>
       `;

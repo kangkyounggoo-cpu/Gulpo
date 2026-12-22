@@ -173,8 +173,13 @@ public partial class MainWindow : Window
                     "FALLING" => (DownBrush, DownCardBg, DownCardBorder),
                     _ => (FlatBrush, FlatCardBg, FlatCardBorder)
                 };
-                var sign = q.Direction == "RISING" ? "+" : string.Empty;
-                return (q.Direction, Item: new StockDisplayItem(q.Name, q.Price, $"{sign}{q.RatioText}%", brush, bg, bd));
+                var badge = q.Direction switch
+                {
+                    "RISING" => $"▲ {q.Change}",
+                    "FALLING" => $"▼ {q.Change.TrimStart('-')}",
+                    _ => "0"
+                };
+                return (q.Direction, Item: new StockDisplayItem(q.Name, q.Price, badge, brush, bg, bd));
             }).ToList();
 
             var rising = items.Where(x => x.Direction == "RISING").Select(x => x.Item).ToList();
