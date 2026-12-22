@@ -643,12 +643,13 @@ async function loadStocks() {
     const list = data?.datas || [];
     if (list.length === 0) throw new Error('No stock data');
 
-    stockBody.innerHTML = list.map((item) => {
+    const renderCard = (item) => {
       const dir = item.compareToPreviousPrice?.name || 'UNCHANGED';
       const cls = dir === 'RISING' ? 'stock-up' : dir === 'FALLING' ? 'stock-down' : 'stock-flat';
+      const cardCls = dir === 'RISING' ? 'is-up' : dir === 'FALLING' ? 'is-down' : '';
       const sign = dir === 'RISING' ? '+' : '';
       return `
-        <div class="stock-item">
+        <div class="stock-item ${cardCls}">
           <span class="stock-name" title="${item.stockName}">${item.stockName}</span>
           <span class="stock-right">
             <span class="stock-price">${item.closePrice}</span>
@@ -656,7 +657,17 @@ async function loadStocks() {
           </span>
         </div>
       `;
-    }).join('');
+    };
+
+    const rising = list.filter((i) => i.compareToPreviousPrice?.name === 'RISING');
+    const falling = list.filter((i) => i.compareToPreviousPrice?.name !== 'RISING');
+
+    stockBody.innerHTML = `
+      <div class="stock-group-title stock-up">▲ 상승 (${rising.length})</div>
+      <div class="stock-group-grid">${rising.map(renderCard).join('')}</div>
+      <div class="stock-group-title stock-down">▼ 하락 · 보합 (${falling.length})</div>
+      <div class="stock-group-grid">${falling.map(renderCard).join('')}</div>
+    `;
     stockUpdated.textContent = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   } catch {
     if (!stockBody.querySelector('.stock-item')) {

@@ -37,7 +37,23 @@
       <section class="cctv-grid" id="cctvGrid" aria-label="김포시 교통 CCTV 4분할"></section>
 
       <div class="right-column" id="rightColumn">
-        <!-- Top 3/4: Weather -->
+        <!-- Top 1/3: Live Stocks -->
+        <section class="stock-panel" id="stockPanel" aria-label="관심 종목 실시간 현재가">
+          <div class="panel-header stock-header">
+            <div class="panel-header-left">
+              <span class="stock-title">관심 종목 실시간 현재가</span>
+              <span class="stock-updated" id="stockUpdated"></span>
+            </div>
+            <div class="panel-header-right">
+              <button type="button" class="icon-btn" id="btnStockReload" title="주식 시세 새로고침">↻</button>
+            </div>
+          </div>
+          <div class="stock-body" id="stockBody">
+            <div class="weather-loading">실시간 시세를 불러오는 중...</div>
+          </div>
+        </section>
+
+        <!-- Bottom 2/3: Weather -->
         <aside class="weather-panel" id="weatherPanel" aria-label="걸포동 실시간 날씨">
           <div class="panel-header">
             <div class="panel-header-left">
@@ -53,22 +69,6 @@
             <div class="weather-loading">걸포동 실시간 날씨를 불러오는 중...</div>
           </div>
         </aside>
-
-        <!-- Bottom 1/4: Live Stocks -->
-        <section class="stock-panel" id="stockPanel" aria-label="관심 종목 실시간 현재가">
-          <div class="panel-header stock-header">
-            <div class="panel-header-left">
-              <span class="stock-title">관심 종목 실시간 현재가</span>
-              <span class="stock-updated" id="stockUpdated"></span>
-            </div>
-            <div class="panel-header-right">
-              <button type="button" class="icon-btn" id="btnStockReload" title="주식 시세 새로고침">↻</button>
-            </div>
-          </div>
-          <div class="stock-body" id="stockBody">
-            <div class="weather-loading">실시간 시세를 불러오는 중...</div>
-          </div>
-        </section>
       </div>
     </main>
   </div>

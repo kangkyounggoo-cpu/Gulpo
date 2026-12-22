@@ -24,7 +24,13 @@ public partial class MainWindow : Window
         public string Url => $"https://weather.naver.com/today/{Code}";
     }
 
-    public sealed record StockDisplayItem(string Name, string Price, string RatioBadge, Brush DirectionBrush);
+    public sealed record StockDisplayItem(
+        string Name,
+        string Price,
+        string RatioBadge,
+        Brush DirectionBrush,
+        Brush CardBgBrush,
+        Brush CardBorderBrush);
 
     private static readonly IReadOnlyList<WeatherRegion> GimpoWeatherRegions =
     [
@@ -42,6 +48,12 @@ public partial class MainWindow : Window
     private static readonly SolidColorBrush UpBrush = new(Color.FromRgb(220, 38, 38));
     private static readonly SolidColorBrush DownBrush = new(Color.FromRgb(37, 99, 235));
     private static readonly SolidColorBrush FlatBrush = new(Color.FromRgb(100, 116, 139));
+    private static readonly SolidColorBrush UpCardBg = new(Color.FromRgb(254, 242, 242));
+    private static readonly SolidColorBrush UpCardBorder = new(Color.FromRgb(254, 202, 202));
+    private static readonly SolidColorBrush DownCardBg = new(Color.FromRgb(239, 246, 255));
+    private static readonly SolidColorBrush DownCardBorder = new(Color.FromRgb(191, 219, 254));
+    private static readonly SolidColorBrush FlatCardBg = new(Color.FromRgb(248, 250, 252));
+    private static readonly SolidColorBrush FlatCardBorder = new(Color.FromRgb(226, 232, 240));
 
     private readonly GimpoCctvService _cctvService = new();
     private readonly StockQuoteService _stockService = new();
@@ -153,17 +165,25 @@ public partial class MainWindow : Window
             var quotes = await _stockService.FetchQuotesAsync();
             if (quotes.Count == 0) return;
 
-            StockItemsControl.ItemsSource = quotes.Select(q =>
+            var items = quotes.Select(q =>
             {
-                var brush = q.Direction switch
+                var (brush, bg, bd) = q.Direction switch
                 {
-                    "RISING" => UpBrush,
-                    "FALLING" => DownBrush,
-                    _ => FlatBrush
+                    "RISING" => (UpBrush, UpCardBg, UpCardBorder),
+                    "FALLING" => (DownBrush, DownCardBg, DownCardBorder),
+                    _ => (FlatBrush, FlatCardBg, FlatCardBorder)
                 };
                 var sign = q.Direction == "RISING" ? "+" : string.Empty;
-                return new StockDisplayItem(q.Name, q.Price, $"{sign}{q.RatioText}%", brush);
+                return (q.Direction, Item: new StockDisplayItem(q.Name, q.Price, $"{sign}{q.RatioText}%", brush, bg, bd));
             }).ToList();
+
+            var rising = items.Where(x => x.Direction == "RISING").Select(x => x.Item).ToList();
+            var falling = items.Where(x => x.Direction != "RISING").Select(x => x.Item).ToList();
+
+            RisingHeaderText.Text = $"▲ 상승 ({rising.Count})";
+            FallingHeaderText.Text = $"▼ 하락 · 보합 ({falling.Count})";
+            RisingStockItemsControl.ItemsSource = rising;
+            FallingStockItemsControl.ItemsSource = falling;
 
             StockUpdatedText.Text = DateTime.Now.ToString("HH:mm:ss");
         }
