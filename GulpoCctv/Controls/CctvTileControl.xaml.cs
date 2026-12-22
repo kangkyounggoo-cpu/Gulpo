@@ -85,6 +85,33 @@ public partial class CctvTileControl : UserControl
         SetCameraOptions(availableCameras, selected);
     }
 
+    public async Task SelectCameraByIdAsync(string cameraId)
+    {
+        if (CameraSelector.ItemsSource is not IEnumerable<CctvCamera> items) return;
+        var match = items.FirstOrDefault(c => c.Id == cameraId);
+        if (match is null || _currentCamera?.Id == match.Id) return;
+
+        _suppressSelectionEvent = true;
+        try
+        {
+            CameraSelector.SelectedItem = match;
+        }
+        finally
+        {
+            _suppressSelectionEvent = false;
+        }
+
+        _currentCamera = match;
+        UpdateHeaderMetadata(match);
+        SetStatus("연결 중", ConnectingBrush);
+
+        if (_isInitialized && WebView.CoreWebView2 is not null)
+        {
+            var urlLiteral = JsonSerializer.Serialize(match.StreamUrl);
+            await WebView.CoreWebView2.ExecuteScriptAsync($"window.gulpoPlayer?.loadStream({urlLiteral});");
+        }
+    }
+
     public async Task SetFitModeAsync(bool coverFit)
     {
         _coverFit = coverFit;

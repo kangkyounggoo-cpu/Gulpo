@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using GulpoCctv.Controls;
 using GulpoCctv.Services;
@@ -11,7 +12,7 @@ using Microsoft.Web.WebView2.Core;
 namespace GulpoCctv;
 
 /// <summary>
-/// 좌측 2/3 영역에 김포시 걸포동 실시간 교통 CCTV 4곳(2x2), 우측 1/3 영역에 네이버 날씨(기본: 걸포동)를 표시하는 메인 윈도우.
+/// 좌측 2/3 영역에 교통 CCTV 4곳(2x2), 우측 1/3 영역에 네이버 날씨(상단 3/4) + 관심종목 현재가(하단 1/4)를 표시하는 메인 윈도우.
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -22,6 +23,8 @@ public partial class MainWindow : Window
     {
         public string Url => $"https://weather.naver.com/today/{Code}";
     }
+
+    public sealed record StockDisplayItem(string Name, string Price, string RatioBadge, Brush DirectionBrush);
 
     private static readonly IReadOnlyList<WeatherRegion> GimpoWeatherRegions =
     [
@@ -36,12 +39,20 @@ public partial class MainWindow : Window
         new("02570109", "김포시 구래동"),
     ];
 
+    private static readonly SolidColorBrush UpBrush = new(Color.FromRgb(220, 38, 38));
+    private static readonly SolidColorBrush DownBrush = new(Color.FromRgb(37, 99, 235));
+    private static readonly SolidColorBrush FlatBrush = new(Color.FromRgb(100, 116, 139));
+
     private readonly GimpoCctvService _cctvService = new();
+    private readonly StockQuoteService _stockService = new();
+    private readonly WeatherAlertService _alertService = new();
     private readonly DispatcherTimer _clockTimer;
     private readonly DispatcherTimer _weatherRefreshTimer;
+    private readonly DispatcherTimer _stockRefreshTimer;
     private readonly CctvTileControl[] _tiles;
 
     private bool _coverFit = true;
+    private bool _isDarkTheme;
     private bool _isFullscreen;
     private bool _isWeatherVisible = true;
     private bool _weatherInitialized;
@@ -65,27 +76,24 @@ public partial class MainWindow : Window
 
         _suppressWeatherSelection = true;
         WeatherRegionSelector.ItemsSource = GimpoWeatherRegions;
-        WeatherRegionSelector.SelectedIndex = 0; // 기본값: 김포시 걸포동
+        WeatherRegionSelector.SelectedIndex = 0;
         _suppressWeatherSelection = false;
 
-        _clockTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromSeconds(1)
-        };
+        _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _clockTimer.Tick += (_, _) => UpdateClock();
 
-        // 10분마다 네이버 날씨 자동 갱신
-        _weatherRefreshTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMinutes(10)
-        };
-        _weatherRefreshTimer.Tick += (_, _) =>
+        _weatherRefreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(10) };
+        _weatherRefreshTimer.Tick += async (_, _) =>
         {
             if (_weatherInitialized && WeatherWebView.CoreWebView2 is not null)
             {
                 WeatherWebView.CoreWebView2.Reload();
             }
+            await RefreshAlertsAsync();
         };
+
+        _stockRefreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+        _stockRefreshTimer.Tick += async (_, _) => await RefreshStocksAsync();
 
         Loaded += MainWindow_Loaded;
     }
@@ -108,18 +116,13 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
-                $"WebView2 런타임을 초기화할 수 없습니다.\n{ex.Message}",
-                "WebView2 오류",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            MessageBox.Show($"WebView2 런타임을 초기화할 수 없습니다.\n{ex.Message}", "WebView2 오류", MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
 
         var defaultFour = GimpoCctvService.GetDefaultFourCameras();
         var fallbackNearby = GimpoCctvService.GetFallbackNearbyCameras();
 
-        // 4개 CCTV WebView2 + 우측 네이버 날씨 WebView2를 병렬로 초기화
         var tasks = _tiles.Select((tile, idx) =>
             tile.InitializeAsync(
                 channelNumber: idx + 1,
@@ -132,11 +135,55 @@ public partial class MainWindow : Window
 
         await Task.WhenAll(tasks);
 
-        // 백그라운드에서 김포시 교통정보센터 최신 목록을 조회해 선택 목록 갱신
-        var latestNearby = await _cctvService.FetchNearbyCamerasAsync(maxCount: 24);
+        _ = RefreshStocksAsync();
+        _stockRefreshTimer.Start();
+        _ = RefreshAlertsAsync();
+
+        var latestNearby = await _cctvService.FetchNearbyCamerasAsync(maxCount: 30);
         foreach (var tile in _tiles)
         {
             tile.UpdateCameraOptions(latestNearby);
+        }
+    }
+
+    private async Task RefreshStocksAsync()
+    {
+        try
+        {
+            var quotes = await _stockService.FetchQuotesAsync();
+            if (quotes.Count == 0) return;
+
+            StockItemsControl.ItemsSource = quotes.Select(q =>
+            {
+                var brush = q.Direction switch
+                {
+                    "RISING" => UpBrush,
+                    "FALLING" => DownBrush,
+                    _ => FlatBrush
+                };
+                var sign = q.Direction == "RISING" ? "+" : string.Empty;
+                return new StockDisplayItem(q.Name, q.Price, $"{sign}{q.RatioText}%", brush);
+            }).ToList();
+
+            StockUpdatedText.Text = DateTime.Now.ToString("HH:mm:ss");
+        }
+        catch
+        {
+            // Keep last displayed quotes on transient network errors
+        }
+    }
+
+    private async Task RefreshAlertsAsync()
+    {
+        var msg = await _alertService.FetchGeolpoAlertBadgeAsync();
+        if (string.IsNullOrWhiteSpace(msg))
+        {
+            AlertBadgeBorder.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            AlertBadgeText.Text = msg;
+            AlertBadgeBorder.Visibility = Visibility.Visible;
         }
     }
 
@@ -145,13 +192,11 @@ public partial class MainWindow : Window
         try
         {
             await WeatherWebView.EnsureCoreWebView2Async(env);
-
             var core = WeatherWebView.CoreWebView2;
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.IsStatusBarEnabled = false;
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.UserAgent = MobileUserAgent;
-
             core.NewWindowRequested += WeatherCore_NewWindowRequested;
 
             _weatherInitialized = true;
@@ -179,18 +224,56 @@ public partial class MainWindow : Window
         LiveIndicatorDot.Opacity = DateTime.Now.Second % 2 == 0 ? 1.0 : 0.45;
     }
 
+    private async Task ApplyPresetAsync(params string[] cameraIds)
+    {
+        var tasks = new List<Task>();
+        for (int i = 0; i < Math.Min(_tiles.Length, cameraIds.Length); i++)
+        {
+            tasks.Add(_tiles[i].SelectCameraByIdAsync(cameraIds[i]));
+        }
+        await Task.WhenAll(tasks);
+    }
+
+    private async void BtnPresetGeolpoPungmu_Click(object sender, RoutedEventArgs e) =>
+        await ApplyPresetAsync("CCTV049", "CCTV036", "CCTV041", "CCTV040");
+
+    private async void BtnPresetGeolpo_Click(object sender, RoutedEventArgs e) =>
+        await ApplyPresetAsync("CCTV049", "CCTV036", "CCTV028", "CCTV039");
+
+    private async void BtnPresetHangang_Click(object sender, RoutedEventArgs e) =>
+        await ApplyPresetAsync("CCTV103", "CCTV104", "CCTV014", "CCTV044");
+
+    private void BtnTheme_Click(object sender, RoutedEventArgs e)
+    {
+        _isDarkTheme = !_isDarkTheme;
+        BtnTheme.Content = _isDarkTheme ? "테마: 어둡게" : "테마: 밝게";
+
+        var bg = new SolidColorBrush(_isDarkTheme ? Color.FromRgb(9, 13, 22) : Color.FromRgb(241, 245, 249));
+        var panel = new SolidColorBrush(_isDarkTheme ? Color.FromRgb(15, 23, 42) : Color.FromRgb(255, 255, 255));
+        var border = new SolidColorBrush(_isDarkTheme ? Color.FromRgb(30, 41, 59) : Color.FromRgb(203, 213, 225));
+        var text = new SolidColorBrush(_isDarkTheme ? Color.FromRgb(241, 245, 249) : Color.FromRgb(15, 23, 42));
+
+        RootGrid.Background = bg;
+        TopBarBorder.Background = panel;
+        TopBarBorder.BorderBrush = border;
+        TitleText.Foreground = text;
+        WeatherPanel.Background = panel;
+        WeatherPanel.BorderBrush = border;
+        WeatherHeaderBorder.Background = panel;
+        WeatherHeaderBorder.BorderBrush = border;
+        StockPanel.Background = panel;
+        StockPanel.BorderBrush = border;
+        StockHeaderBorder.Background = panel;
+        StockHeaderBorder.BorderBrush = border;
+        ClockBorder.Background = panel;
+        ClockBorder.BorderBrush = border;
+    }
+
     private void Tile_MaximizeToggleRequested(object? sender, EventArgs e)
     {
         if (sender is not CctvTileControl tile) return;
-
-        if (_maximizedTile == tile)
-        {
-            RestoreQuadLayout();
-        }
-        else
-        {
-            MaximizeTile(tile);
-        }
+        if (_maximizedTile == tile) RestoreQuadLayout();
+        else MaximizeTile(tile);
     }
 
     private void MaximizeTile(CctvTileControl target)
@@ -235,29 +318,23 @@ public partial class MainWindow : Window
     {
         if (_suppressWeatherSelection || !_weatherInitialized) return;
         if (WeatherRegionSelector.SelectedItem is not WeatherRegion region) return;
-
         WeatherWebView.CoreWebView2?.Navigate(region.Url);
     }
 
     private void BtnWeatherHome_Click(object sender, RoutedEventArgs e)
     {
         _suppressWeatherSelection = true;
-        WeatherRegionSelector.SelectedIndex = 0; // 김포시 걸포동
+        WeatherRegionSelector.SelectedIndex = 0;
         _suppressWeatherSelection = false;
-
-        if (_weatherInitialized)
-        {
-            WeatherWebView.CoreWebView2?.Navigate(GimpoWeatherRegions[0].Url);
-        }
+        if (_weatherInitialized) WeatherWebView.CoreWebView2?.Navigate(GimpoWeatherRegions[0].Url);
     }
 
     private void BtnWeatherReload_Click(object sender, RoutedEventArgs e)
     {
-        if (_weatherInitialized)
-        {
-            WeatherWebView.CoreWebView2?.Reload();
-        }
+        if (_weatherInitialized) WeatherWebView.CoreWebView2?.Reload();
     }
+
+    private async void BtnStockReload_Click(object sender, RoutedEventArgs e) => await RefreshStocksAsync();
 
     private void BtnToggleWeather_Click(object sender, RoutedEventArgs e)
     {
@@ -266,25 +343,25 @@ public partial class MainWindow : Window
             _savedCctvWidth = CctvAreaColumn.Width;
             _savedWeatherWidth = WeatherAreaColumn.Width;
 
-            WeatherPanel.Visibility = Visibility.Collapsed;
+            RightColumnGrid.Visibility = Visibility.Collapsed;
             MainSplitter.Visibility = Visibility.Collapsed;
             SplitterColumn.Width = new GridLength(0);
             WeatherAreaColumn.Width = new GridLength(0);
             CctvAreaColumn.Width = new GridLength(1, GridUnitType.Star);
 
             _isWeatherVisible = false;
-            BtnToggleWeather.Content = "날씨 패널: 꺼짐";
+            BtnToggleWeather.Content = "우측 패널: 꺼짐";
         }
         else
         {
-            WeatherPanel.Visibility = Visibility.Visible;
+            RightColumnGrid.Visibility = Visibility.Visible;
             MainSplitter.Visibility = Visibility.Visible;
             CctvAreaColumn.Width = _savedCctvWidth;
             SplitterColumn.Width = new GridLength(6);
             WeatherAreaColumn.Width = _savedWeatherWidth;
 
             _isWeatherVisible = true;
-            BtnToggleWeather.Content = "날씨 패널: 켜짐";
+            BtnToggleWeather.Content = "우측 패널: 켜짐";
         }
     }
 
@@ -292,28 +369,19 @@ public partial class MainWindow : Window
     {
         _coverFit = !_coverFit;
         BtnFitMode.Content = _coverFit ? "비율: 꽉 채우기" : "비율: 원본 유지";
-
         await Task.WhenAll(_tiles.Select(t => t.SetFitModeAsync(_coverFit)));
     }
 
-    private void BtnRestoreQuad_Click(object sender, RoutedEventArgs e)
-    {
-        RestoreQuadLayout();
-    }
+    private void BtnRestoreQuad_Click(object sender, RoutedEventArgs e) => RestoreQuadLayout();
 
     private async void BtnRefreshAll_Click(object sender, RoutedEventArgs e)
     {
         await Task.WhenAll(_tiles.Select(t => t.ReloadStreamAsync()));
-        if (_weatherInitialized)
-        {
-            WeatherWebView.CoreWebView2?.Reload();
-        }
+        if (_weatherInitialized) WeatherWebView.CoreWebView2?.Reload();
+        await RefreshStocksAsync();
     }
 
-    private void BtnFullscreen_Click(object sender, RoutedEventArgs e)
-    {
-        ToggleFullscreen();
-    }
+    private void BtnFullscreen_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
 
     private void ToggleFullscreen()
     {
@@ -339,42 +407,21 @@ public partial class MainWindow : Window
     {
         switch (e.Key)
         {
-            case Key.F11:
-                ToggleFullscreen();
-                e.Handled = true;
-                break;
+            case Key.F11: ToggleFullscreen(); e.Handled = true; break;
             case Key.Escape:
-                if (_maximizedTile is not null)
-                {
-                    RestoreQuadLayout();
-                    e.Handled = true;
-                }
-                else if (_isFullscreen)
-                {
-                    ToggleFullscreen();
-                    e.Handled = true;
-                }
+                if (_maximizedTile is not null) { RestoreQuadLayout(); e.Handled = true; }
+                else if (_isFullscreen) { ToggleFullscreen(); e.Handled = true; }
                 break;
             case Key.F5:
                 await Task.WhenAll(_tiles.Select(t => t.ReloadStreamAsync()));
-                if (_weatherInitialized)
-                {
-                    WeatherWebView.CoreWebView2?.Reload();
-                }
+                if (_weatherInitialized) WeatherWebView.CoreWebView2?.Reload();
+                await RefreshStocksAsync();
                 e.Handled = true;
                 break;
-            case Key.D1 or Key.NumPad1:
-                Tile_MaximizeToggleRequested(Tile1, EventArgs.Empty);
-                break;
-            case Key.D2 or Key.NumPad2:
-                Tile_MaximizeToggleRequested(Tile2, EventArgs.Empty);
-                break;
-            case Key.D3 or Key.NumPad3:
-                Tile_MaximizeToggleRequested(Tile3, EventArgs.Empty);
-                break;
-            case Key.D4 or Key.NumPad4:
-                Tile_MaximizeToggleRequested(Tile4, EventArgs.Empty);
-                break;
+            case Key.D1 or Key.NumPad1: Tile_MaximizeToggleRequested(Tile1, EventArgs.Empty); break;
+            case Key.D2 or Key.NumPad2: Tile_MaximizeToggleRequested(Tile2, EventArgs.Empty); break;
+            case Key.D3 or Key.NumPad3: Tile_MaximizeToggleRequested(Tile3, EventArgs.Empty); break;
+            case Key.D4 or Key.NumPad4: Tile_MaximizeToggleRequested(Tile4, EventArgs.Empty); break;
         }
     }
 
@@ -382,16 +429,12 @@ public partial class MainWindow : Window
     {
         _clockTimer.Stop();
         _weatherRefreshTimer.Stop();
+        _stockRefreshTimer.Stop();
 
-        foreach (var tile in _tiles)
-        {
-            tile.DisposeWebView();
-        }
+        foreach (var tile in _tiles) tile.DisposeWebView();
 
         if (WeatherWebView.CoreWebView2 is not null)
-        {
             WeatherWebView.CoreWebView2.NewWindowRequested -= WeatherCore_NewWindowRequested;
-        }
         WeatherWebView.Dispose();
     }
 }

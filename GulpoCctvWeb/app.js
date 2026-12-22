@@ -31,10 +31,18 @@ const WEATHER_REGIONS = [
 ];
 
 const DEFAULT_FOUR_IDS = ['CCTV049', 'CCTV036', 'CCTV041', 'CCTV040'];
+const PRESETS = {
+  geolpoPungmu: ['CCTV049', 'CCTV036', 'CCTV041', 'CCTV040'],
+  geolpo: ['CCTV049', 'CCTV036', 'CCTV028', 'CCTV039'],
+  hangang: ['CCTV103', 'CCTV104', 'CCTV014', 'CCTV044'],
+};
 const STORAGE_KEY = 'gulpo_cctv_web_prefs_v2';
 
 const state = {
   coverFit: true,
+  darkTheme: false,
+  wakeLockEnabled: false,
+  wakeLockSentinel: null,
   weatherVisible: true,
   maximizedIndex: null,
   selectedCamIds: loadPrefs().selectedCamIds || [...DEFAULT_FOUR_IDS],
@@ -58,6 +66,7 @@ function savePrefs() {
         selectedCamIds: state.selectedCamIds,
         weatherCode: state.weatherCode,
         coverFit: state.coverFit,
+        darkTheme: state.darkTheme,
         weatherVisible: state.weatherVisible,
       })
     );
@@ -267,6 +276,9 @@ function createTile(index) {
 const cctvGrid = document.getElementById('cctvGrid');
 const workspace = document.getElementById('workspace');
 const btnFitMode = document.getElementById('btnFitMode');
+const btnTheme = document.getElementById('btnTheme');
+const btnWakeLock = document.getElementById('btnWakeLock');
+const themeColorMeta = document.getElementById('themeColorMeta');
 const btnToggleWeather = document.getElementById('btnToggleWeather');
 const btnRestoreQuad = document.getElementById('btnRestoreQuad');
 const btnRefreshAll = document.getElementById('btnRefreshAll');
@@ -296,8 +308,61 @@ function updateFitUI() {
 
 function updateWeatherPanelUI() {
   workspace.classList.toggle('weather-hidden', !state.weatherVisible);
-  btnToggleWeather.textContent = state.weatherVisible ? '날씨: 켜짐' : '날씨: 꺼짐';
+  btnToggleWeather.textContent = state.weatherVisible ? '우측: 켜짐' : '우측: 꺼짐';
 }
+
+function updateThemeUI() {
+  document.documentElement.dataset.theme = state.darkTheme ? 'dark' : 'light';
+  btnTheme.textContent = state.darkTheme ? '테마: 어둡게' : '테마: 밝게';
+  if (themeColorMeta) themeColorMeta.content = state.darkTheme ? '#090d16' : '#f1f5f9';
+}
+
+async function toggleWakeLock() {
+  if (!('wakeLock' in navigator)) {
+    btnWakeLock.textContent = '화면유지: 미지원';
+    btnWakeLock.disabled = true;
+    return;
+  }
+  try {
+    if (!state.wakeLockEnabled) {
+      state.wakeLockSentinel = await navigator.wakeLock.request('screen');
+      state.wakeLockEnabled = true;
+      btnWakeLock.textContent = '화면유지: 켬';
+    } else {
+      await state.wakeLockSentinel?.release();
+      state.wakeLockSentinel = null;
+      state.wakeLockEnabled = false;
+      btnWakeLock.textContent = '화면유지: 끔';
+    }
+  } catch {
+    state.wakeLockEnabled = false;
+    btnWakeLock.textContent = '화면유지: 끔';
+  }
+}
+
+document.querySelectorAll('.preset-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const ids = PRESETS[btn.dataset.preset];
+    if (!ids) return;
+    state.selectedCamIds = [...ids];
+    savePrefs();
+    state.tiles.forEach((tile, idx) => {
+      const cam = CAMERAS.find((c) => c.id === ids[idx]);
+      if (!cam) return;
+      const sel = tile.tileEl.querySelector('[data-role="select"]');
+      if (sel) sel.value = cam.id;
+      tile.loadCamera(cam);
+    });
+  });
+});
+
+btnTheme.addEventListener('click', () => {
+  state.darkTheme = !state.darkTheme;
+  savePrefs();
+  updateThemeUI();
+});
+
+btnWakeLock.addEventListener('click', toggleWakeLock);
 
 btnFitMode.addEventListener('click', () => {
   state.coverFit = !state.coverFit;
@@ -446,6 +511,18 @@ function renderWeather(region, forecast, air) {
   const pm10Grade = airGrade(pm10Val, false);
   const pm25Grade = airGrade(pm25Val, true);
 
+  const alerts = [];
+  const todayPop = forecast.daily.precipitation_probability_max?.[0] ?? 0;
+  if ((cur.weather_code >= 51 && cur.weather_code <= 99) || todayPop >= 60) {
+    alerts.push(`☔ 강수주의 (${todayPop}%)`);
+  }
+  if (cur.temperature_2m <= -10) alerts.push(`❄️ 한파주의 (${Math.round(cur.temperature_2m)}°C)`);
+  if (cur.temperature_2m >= 33) alerts.push(`🔥 폭염주의 (${Math.round(cur.temperature_2m)}°C)`);
+  if ((pm10Val !== null && pm10Val > 80) || (pm25Val !== null && pm25Val > 35)) {
+    alerts.push('😷 미세먼지 나쁨');
+  }
+  const alertHtml = alerts.length > 0 ? `<div class="alert-banner">${alerts.join(' · ')}</div>` : '';
+
   // 현재 시각 이후 12시간 추출
   const hourlyTimes = forecast.hourly.time;
   let startIdx = hourlyTimes.findIndex((t) => t.slice(0, 13) >= cur.time.slice(0, 13));
@@ -485,6 +562,7 @@ function renderWeather(region, forecast, air) {
   const updatedAt = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
 
   weatherBody.innerHTML = `
+    ${alertHtml}
     <div class="weather-hero">
       <div class="hero-top">
         <div class="hero-temp-wrap">
@@ -551,10 +629,49 @@ weatherRegionSelect.addEventListener('change', () => {
 
 btnWeatherReload.addEventListener('click', loadWeather);
 
+/* ==================== Live Stock Watchlist ==================== */
+
+const stockBody = document.getElementById('stockBody');
+const stockUpdated = document.getElementById('stockUpdated');
+const btnStockReload = document.getElementById('btnStockReload');
+
+async function loadStocks() {
+  try {
+    const res = await fetch('./api/stocks');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const list = data?.datas || [];
+    if (list.length === 0) throw new Error('No stock data');
+
+    stockBody.innerHTML = list.map((item) => {
+      const dir = item.compareToPreviousPrice?.name || 'UNCHANGED';
+      const cls = dir === 'RISING' ? 'stock-up' : dir === 'FALLING' ? 'stock-down' : 'stock-flat';
+      const sign = dir === 'RISING' ? '+' : '';
+      return `
+        <div class="stock-item">
+          <span class="stock-name" title="${item.stockName}">${item.stockName}</span>
+          <span class="stock-right">
+            <span class="stock-price">${item.closePrice}</span>
+            <span class="stock-ratio ${cls}">${sign}${item.fluctuationsRatio}%</span>
+          </span>
+        </div>
+      `;
+    }).join('');
+    stockUpdated.textContent = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  } catch {
+    if (!stockBody.querySelector('.stock-item')) {
+      stockBody.innerHTML = `<div class="weather-loading">시세 조회 대기 중 (Cloudflare 배포 후 자동 표시)</div>`;
+    }
+  }
+}
+
+btnStockReload.addEventListener('click', loadStocks);
+
 /* ==================== Bootstrap ==================== */
 
 const savedPrefs = loadPrefs();
 if (typeof savedPrefs.coverFit === 'boolean') state.coverFit = savedPrefs.coverFit;
+if (typeof savedPrefs.darkTheme === 'boolean') state.darkTheme = savedPrefs.darkTheme;
 if (typeof savedPrefs.weatherVisible === 'boolean') state.weatherVisible = savedPrefs.weatherVisible;
 
 for (let i = 0; i < 4; i++) {
@@ -563,6 +680,7 @@ for (let i = 0; i < 4; i++) {
   cctvGrid.appendChild(ctrl.tileEl);
 }
 
+updateThemeUI();
 updateFitUI();
 updateWeatherPanelUI();
 updateClock();
@@ -570,6 +688,9 @@ setInterval(updateClock, 1000);
 
 loadWeather();
 setInterval(loadWeather, 10 * 60 * 1000);
+
+loadStocks();
+setInterval(loadStocks, 10 * 1000);
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});

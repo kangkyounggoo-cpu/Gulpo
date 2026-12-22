@@ -3,11 +3,11 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:GulpoCctv.Controls"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
-        Title="김포시 걸포동 실시간 교통 CCTV &amp; 네이버 날씨 대시보드"
+        Title="김포시 걸포·풍무 실시간 교통 CCTV · 날씨 · 관심종목 대시보드"
         Width="1680"
         Height="960"
-        MinWidth="1060"
-        MinHeight="620"
+        MinWidth="1080"
+        MinHeight="640"
         WindowStartupLocation="CenterScreen"
         WindowState="Maximized"
         Background="#F1F5F9"
@@ -16,14 +16,15 @@
         KeyDown="MainWindow_KeyDown"
         Closing="MainWindow_Closing">
 
-    <Grid Background="#F1F5F9">
+    <Grid x:Name="RootGrid" Background="#F1F5F9">
         <Grid.RowDefinitions>
             <RowDefinition Height="44"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
         <!-- Slim Top Control Bar -->
-        <Border Grid.Row="0"
+        <Border x:Name="TopBarBorder"
+                Grid.Row="0"
                 Background="#FFFFFF"
                 BorderBrush="#CBD5E1"
                 BorderThickness="0,0,0,1"
@@ -34,7 +35,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- Left: Title & Live Indicator -->
+                <!-- Left: Title, Live Indicator & Weather Alert -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                     <Border Background="#D1FAE5" BorderBrush="#10B981" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="0,0,10,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -43,33 +44,52 @@
                         </StackPanel>
                     </Border>
 
-                    <TextBlock Text="김포시 걸포동 실시간 교통 CCTV"
+                    <TextBlock x:Name="TitleText"
+                               Text="김포시 걸포·풍무 실시간 교통 CCTV"
                                FontSize="15"
                                FontWeight="Bold"
                                Foreground="#0F172A"
                                VerticalAlignment="Center"/>
 
-                    <TextBlock Text="좌측 2/3: 교통 CCTV (2×2) · 우측 1/3: 네이버 날씨 (걸포동)"
-                               FontSize="12"
-                               Foreground="#64748B"
-                               VerticalAlignment="Center"
-                               Margin="12,1,0,0"/>
+                    <Border x:Name="AlertBadgeBorder"
+                            Visibility="Collapsed"
+                            Background="#FEF3C7"
+                            BorderBrush="#F59E0B"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            Padding="8,2"
+                            Margin="10,0,0,0"
+                            VerticalAlignment="Center">
+                        <TextBlock x:Name="AlertBadgeText"
+                                   Text=""
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="#B45309"/>
+                    </Border>
                 </StackPanel>
 
-                <!-- Right: Dashboard Controls & Clock -->
+                <!-- Right: Presets, Dashboard Controls & Clock -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="걸포+풍무" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,4,0" Click="BtnPresetGeolpoPungmu_Click" ToolTip="상단 걸포동 2곳 + 하단 풍무동 2곳"/>
+                    <Button Content="걸포집중" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,4,0" Click="BtnPresetGeolpo_Click" ToolTip="걸포동 주변 4곳"/>
+                    <Button Content="한강로·고촌" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,8,0" Click="BtnPresetHangang_Click" ToolTip="한강로·시네폴리스·풍무역"/>
+
+                    <Button x:Name="BtnTheme"
+                            Content="테마: 밝게"
+                            Style="{StaticResource ToolbarButtonStyle}"
+                            Margin="0,0,6,0"
+                            Click="BtnTheme_Click"/>
+
                     <Button x:Name="BtnFitMode"
                             Content="비율: 꽉 채우기"
                             Style="{StaticResource ToolbarButtonStyle}"
                             Margin="0,0,6,0"
-                            ToolTip="화면 꽉 채우기 / 원본 16:9 비율 유지 전환"
                             Click="BtnFitMode_Click"/>
 
                     <Button x:Name="BtnToggleWeather"
-                            Content="날씨 패널: 켜짐"
+                            Content="우측 패널: 켜짐"
                             Style="{StaticResource ToolbarButtonStyle}"
                             Margin="0,0,6,0"
-                            ToolTip="우측 네이버 날씨 패널 표시/숨기기"
                             Click="BtnToggleWeather_Click"/>
 
                     <Button x:Name="BtnRestoreQuad"
@@ -77,23 +97,21 @@
                             Style="{StaticResource ToolbarButtonStyle}"
                             Margin="0,0,6,0"
                             IsEnabled="False"
-                            ToolTip="2×2 4분할 화면으로 복귀 (Esc)"
                             Click="BtnRestoreQuad_Click"/>
 
                     <Button x:Name="BtnRefreshAll"
-                            Content="전체 새로고침"
+                            Content="새로고침"
                             Style="{StaticResource ToolbarButtonStyle}"
                             Margin="0,0,6,0"
-                            ToolTip="모든 CCTV 및 날씨 새로고침 (F5)"
                             Click="BtnRefreshAll_Click"/>
 
                     <Button x:Name="BtnFullscreen"
                             Content="전체화면 (F11)"
                             Style="{StaticResource ToolbarButtonStyle}"
-                            Margin="0,0,10,0"
+                            Margin="0,0,8,0"
                             Click="BtnFullscreen_Click"/>
 
-                    <Border Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="5" Padding="10,4">
+                    <Border x:Name="ClockBorder" Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="5" Padding="10,4">
                         <TextBlock x:Name="ClockText"
                                    Text="00:00:00"
                                    FontSize="12"
@@ -106,7 +124,7 @@
             </Grid>
         </Border>
 
-        <!-- Main Workspace: Left 2/3 (2x2 CCTV) + Right 1/3 (Naver Weather) -->
+        <!-- Main Workspace: Left 2/3 (2x2 CCTV) + Right 1/3 (3/4 Weather + 1/4 Stocks) -->
         <Grid Grid.Row="1" Margin="4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="CctvAreaColumn" Width="2*"/>
@@ -140,78 +158,132 @@
                           Background="Transparent"
                           ShowsPreview="True"/>
 
-            <!-- Right 1/3: Naver Weather Panel (Default: 김포시 걸포동) -->
-            <Border x:Name="WeatherPanel"
-                    Grid.Column="2"
-                    Margin="3"
-                    Background="#FFFFFF"
-                    BorderBrush="#CBD5E1"
-                    BorderThickness="1"
-                    CornerRadius="6"
-                    ClipToBounds="True">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="34"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
+            <!-- Right 1/3: Top 3/4 Naver Weather + Bottom 1/4 Live Stocks -->
+            <Grid x:Name="RightColumnGrid" Grid.Column="2" Margin="3">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="3*"/>
+                    <RowDefinition Height="6"/>
+                    <RowDefinition Height="1*" MinHeight="175"/>
+                </Grid.RowDefinitions>
 
-                    <!-- Weather Header Bar -->
-                    <Border Grid.Row="0"
-                            Background="#FFFFFF"
-                            BorderBrush="#CBD5E1"
-                            BorderThickness="0,0,0,1"
-                            Padding="8,0">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
+                <!-- Top 3/4: Naver Weather Panel -->
+                <Border x:Name="WeatherPanel"
+                        Grid.Row="0"
+                        Background="#FFFFFF"
+                        BorderBrush="#CBD5E1"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        ClipToBounds="True">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="34"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
 
-                            <Border Grid.Column="0"
-                                    Background="#03C75A"
-                                    CornerRadius="3"
-                                    Padding="6,2"
-                                    Margin="0,0,8,0"
-                                    VerticalAlignment="Center">
-                                <TextBlock Text="NAVER 날씨"
-                                           FontSize="10"
-                                           FontWeight="Bold"
-                                           Foreground="#FFFFFF"/>
-                            </Border>
+                        <Border x:Name="WeatherHeaderBorder"
+                                Grid.Row="0"
+                                Background="#FFFFFF"
+                                BorderBrush="#CBD5E1"
+                                BorderThickness="0,0,0,1"
+                                Padding="8,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
 
-                            <ComboBox x:Name="WeatherRegionSelector"
-                                      Grid.Column="1"
-                                      Style="{StaticResource DarkComboBoxStyle}"
-                                      DisplayMemberPath="Name"
-                                      VerticalAlignment="Center"
-                                      SelectionChanged="WeatherRegionSelector_SelectionChanged"/>
+                                <Border Grid.Column="0" Background="#03C75A" CornerRadius="3" Padding="6,2" Margin="0,0,8,0" VerticalAlignment="Center">
+                                    <TextBlock Text="NAVER 날씨" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                </Border>
 
-                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
-                                <Button x:Name="BtnWeatherHome"
-                                        Content="걸포동"
-                                        ToolTip="기본 지역(김포시 걸포동) 날씨로 돌아가기"
-                                        Style="{StaticResource TileIconButtonStyle}"
-                                        Width="Auto"
-                                        Padding="6,0"
-                                        FontSize="11"
-                                        Click="BtnWeatherHome_Click"/>
-                                <Button x:Name="BtnWeatherReload"
-                                        Content="↻"
-                                        ToolTip="네이버 날씨 새로고침"
-                                        Style="{StaticResource TileIconButtonStyle}"
-                                        Margin="2,0,0,0"
-                                        Click="BtnWeatherReload_Click"/>
-                            </StackPanel>
-                        </Grid>
-                    </Border>
+                                <ComboBox x:Name="WeatherRegionSelector"
+                                          Grid.Column="1"
+                                          Style="{StaticResource DarkComboBoxStyle}"
+                                          DisplayMemberPath="Name"
+                                          VerticalAlignment="Center"
+                                          SelectionChanged="WeatherRegionSelector_SelectionChanged"/>
 
-                    <!-- Naver Weather WebView2 -->
-                    <wv2:WebView2 x:Name="WeatherWebView"
-                                  Grid.Row="1"
-                                  DefaultBackgroundColor="#F4F6F8"/>
-                </Grid>
-            </Border>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                                    <Button x:Name="BtnWeatherHome" Content="걸포동" Style="{StaticResource TileIconButtonStyle}" Width="Auto" Padding="6,0" FontSize="11" Click="BtnWeatherHome_Click"/>
+                                    <Button x:Name="BtnWeatherReload" Content="↻" Style="{StaticResource TileIconButtonStyle}" Margin="2,0,0,0" Click="BtnWeatherReload_Click"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <wv2:WebView2 x:Name="WeatherWebView" Grid.Row="1" DefaultBackgroundColor="#F4F6F8"/>
+                    </Grid>
+                </Border>
+
+                <!-- Bottom 1/4: Live Stock Watchlist (18 items) -->
+                <Border x:Name="StockPanel"
+                        Grid.Row="2"
+                        Background="#FFFFFF"
+                        BorderBrush="#CBD5E1"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        ClipToBounds="True">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="30"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <Border x:Name="StockHeaderBorder"
+                                Grid.Row="0"
+                                Background="#F8FAFC"
+                                BorderBrush="#CBD5E1"
+                                BorderThickness="0,0,0,1"
+                                Padding="8,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="관심 종목 실시간 현재가" FontSize="11" FontWeight="Bold" Foreground="#0F172A"/>
+                                    <TextBlock x:Name="StockUpdatedText" Text="" FontSize="10" Foreground="#64748B" Margin="8,1,0,0"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="↻" Style="{StaticResource TileIconButtonStyle}" Click="BtnStockReload_Click" ToolTip="주식 시세 새로고침"/>
+                            </Grid>
+                        </Border>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="6">
+                            <ItemsControl x:Name="StockItemsControl">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="2"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="4" Margin="2" Padding="6,4">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0"
+                                                           Text="{Binding Name}"
+                                                           FontSize="11"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#0F172A"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           VerticalAlignment="Center"
+                                                           Margin="0,0,4,0"/>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Price}" FontSize="11" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,5,0"/>
+                                                    <TextBlock Text="{Binding RatioBadge}" FontSize="10" FontWeight="Bold" Foreground="{Binding DirectionBrush}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
         </Grid>
     </Grid>
 </Window>
